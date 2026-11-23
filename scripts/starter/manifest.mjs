@@ -91,12 +91,13 @@ export function pieceOf(manifest, path) {
 }
 
 /**
- * The paths that belong to one of `pieces`, without per-site and ignored ones, in input order.
+ * The paths that belong to one of `pieces`, without per-site and ignored ones (`ignore` holds
+ * paths or patterns), in input order.
  * @param {Manifest} manifest @param {string[]} paths @param {string[]} pieces @param {string[]} ignore
  */
 export function sharedFiles(manifest, paths, pieces, ignore) {
   return paths.filter((path) => {
-    if (ignore.includes(path)) return false
+    if (ignore.some((glob) => matches(glob, path))) return false
     const piece = pieceOf(manifest, path)
     return piece !== null && pieces.includes(piece)
   })
