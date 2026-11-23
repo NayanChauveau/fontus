@@ -1,12 +1,23 @@
 // Git access for scripts/starter-update.mjs: the starter cloned into a temporary directory, files
 // read at any version. Standard library and the git CLI only.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
 const run = (cwd, args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+
+/**
+ * Where to clone the starter from: a path (absolute, or starting with `.`), a URL (`https:`,
+ * `ssh:`, `git@…`) as is, `owner/name` from GitHub over HTTPS.
+ * @public
+ * @param {string} repository
+ */
+export function repositoryUrl(repository) {
+  if (/^(\/|\.)/.test(repository) || /^(https?:|ssh:|git@)/.test(repository)) return repository
+  return `https://github.com/${repository}.git`
+}
 
 /**
  * Clones the starter: a local directory as is (tests, offline work), `owner/name` from GitHub over
@@ -14,8 +25,7 @@ const run = (cwd, args) =>
  * @param {string} repository @returns {{ dir: string, cleanup(): void }}
  */
 export function fetchStarter(repository) {
-  const local = existsSync(repository)
-  const url = local ? resolve(repository) : `https://github.com/${repository}.git`
+  const url = repositoryUrl(repository)
   const dir = mkdtempSync(join(tmpdir(), 'starter-'))
   // A full clone (the starter is small): every file read afterwards is local, so a network error
   // can never pass for a file the starter deleted.

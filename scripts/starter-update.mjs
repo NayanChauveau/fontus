@@ -15,6 +15,8 @@ import { spawnSync } from 'node:child_process'
 import {
   chmodSync,
   existsSync,
+  readdirSync,
+  rmdirSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -22,7 +24,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   executables,
@@ -59,6 +61,16 @@ const writeSite = (path, content, executable = false) => {
   if (executable) chmodSync(path, 0o755)
 }
 const MARKER = /^<<<<<<< site$/m
+const TOOL = /^scripts\/starter(-update\.mjs|\/)/
+
+/** Deletes a site file, then the folders it leaves empty (never the repository root). */
+function removeSite(path) {
+  rmSync(path)
+  for (let folder = dirname(path); folder !== '.' && folder !== ''; folder = dirname(folder)) {
+    if (readdirSync(folder).length) break
+    rmdirSync(folder)
+  }
+}
 
 /** Finishes an update left with conflicts: records its version once no conflict marker remains. */
 function finish() {
@@ -159,7 +171,7 @@ function update(options) {
       if (after === null) {
         if (ours === null) continue
         if (same(ours, before)) {
-          rmSync(path)
+          removeSite(path)
           report.deleted.push(path)
         } else report.keptDeleted.push(path)
       } else if (ours === null) {
@@ -198,16 +210,27 @@ function update(options) {
         (name) =>
           `${name} : ${siteVersions[name] ?? 'absent'} ici, ${starterVersions[name]} dans le starter`,
       )
+    // Files of the site's pieces at `base` that the starter moved to a piece the site lacks: left
+    // as they are (the site may still use them), and reported.
+    const movedAway = baseManifest
+      ? sharedFiles(
+          baseManifest,
+          listFiles(starter.dir, base),
+          record.pieces,
+          record.ignore,
+        ).filter(
+          (path) =>
+            existsSync(path) &&
+            targetFiles.includes(path) &&
+            !paths.includes(path) &&
+            sharedFiles(manifest, [path], Object.keys(manifest.pieces), []).length > 0,
+        )
+      : []
     const available = Object.keys(manifest.pieces)
       .filter((piece) => !record.pieces.includes(piece))
       .map((piece) =>
         baseManifest && !(piece in baseManifest.pieces) ? `${piece} (nouveau)` : piece,
       )
-    writeRecord(
-      report.conflicts.length
-        ? { ...record, pending: target, conflicts: report.conflicts }
-        : { ...record, version: target },
-    )
 
     const section = (title, items) =>
       items.length ? [`${title} :`, ...items.map((item) => `  - ${item}`)] : []
@@ -217,6 +240,12 @@ function update(options) {
       ...section('Ajoutés', report.added),
       ...section('Supprimés', report.deleted),
       ...section('Supprimés dans le starter, modifiés ici (gardés)', report.keptDeleted),
+      ...section('Passés dans une brique absente du site (laissés tels quels)', movedAway),
+      ...(report.conflicts.some((path) => TOOL.test(path))
+        ? [
+            'Attention : l’outil de mise à jour lui-même est en conflit ; résoudre d’abord ses fichiers (scripts/starter-update.mjs, scripts/starter/), sinon --continue ne peut pas tourner.',
+          ]
+        : []),
       ...section(
         'Conflits à résoudre',
         report.conflicts.map((path) =>
@@ -249,7 +278,7 @@ function update(options) {
         : `Version enregistrée dans ${RECORD}. Rien n’est commité.`,
     )
     const reports = process.env['STARTER_UPDATE_REPORT_DIR'] ?? tmpdir()
-    const file = join(reports, `starter-update-${target.slice(0, 7)}.md`)
+    const file = join(reports, `starter-update-${basename(process.cwd())}-${target.slice(0, 7)}.md`)
     const commits = log(starter.dir, base, target)
     writeFileSync(
       file,
@@ -262,6 +291,12 @@ function update(options) {
         ...(commits.length ? commits.map((line) => `- ${line}`) : ['- aucun']),
         '',
       ].join('\n'),
+    )
+    // Recorded once the report is written: a failure before leaves the record as it was.
+    writeRecord(
+      report.conflicts.length
+        ? { ...record, pending: target, conflicts: report.conflicts }
+        : { ...record, version: target },
     )
     console.log([...summary, `Description de pull request : ${file}`].join('\n'))
     return report.conflicts.length ? 1 : 0
@@ -367,9 +402,10 @@ function adopt(ref, names, repository = DEFAULT_REPOSITORY) {
     const version = resolveRef(starter.dir, ref)
     const manifest = manifestAt(starter.dir, 'HEAD')
     if (!manifest) throw new Refusal('Le starter n’a pas de starter.json.')
-    writeRecord({ repository, version, pieces: withRequired(manifest, names), ignore: [] })
+    const pieces = withRequired(manifest, names)
+    writeRecord({ repository, version, pieces, ignore: [] })
     console.log(
-      `${RECORD} écrit : starter ${version.slice(0, 7)}, briques ${names.join(', ')}. Aucun autre fichier modifié.`,
+      `${RECORD} écrit : starter ${version.slice(0, 7)}, briques ${pieces.join(', ')}. Aucun autre fichier modifié.`,
     )
     return 0
   } finally {
