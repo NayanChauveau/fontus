@@ -16,7 +16,9 @@
     "test:performance": "next build && node scripts/e2e.mjs --project=performance",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
-    "supabase:status": "supabase status"
+    "supabase:status": "supabase status",
+    "starter:update": "node scripts/starter-update.mjs update",
+    "starter:add": "node scripts/starter-update.mjs add"
   },
   "dependencies": {
     "@sentry/node": "^10.73.0",
