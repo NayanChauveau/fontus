@@ -2,18 +2,36 @@ import { describe, expect, it } from "vitest";
 import {
   CATALOG_REVIEW_MAX_AGE_DAYS,
   CATALOG_REVIEWS,
+  type CatalogReview,
   listStaleCatalogReviews,
 } from "./catalogReviews";
+
+// Fixed fixture: these tests must not depend on the live review dates.
+const REVIEWS_2026_11_17: CatalogReview[] = (
+  ["fr-eu", "ch", "us", "who"] as const
+).map((id) => ({
+  id,
+  reviewedAt: "2026-11-17",
+  sourceUrl: `https://example.test/${id}`,
+}));
 
 describe("listStaleCatalogReviews", () => {
   it("keeps a review that is at most a month old", () => {
     expect(
-      listStaleCatalogReviews(new Date("2026-12-17T12:00:00.000Z")),
+      listStaleCatalogReviews(
+        new Date("2026-12-17T12:00:00.000Z"),
+        CATALOG_REVIEW_MAX_AGE_DAYS,
+        REVIEWS_2026_11_17,
+      ),
     ).toEqual([]);
   });
 
   it("flags a catalog reviewed more than a month ago", () => {
-    const stale = listStaleCatalogReviews(new Date("2026-12-18T00:00:00.000Z"));
+    const stale = listStaleCatalogReviews(
+      new Date("2026-12-18T00:00:00.000Z"),
+      CATALOG_REVIEW_MAX_AGE_DAYS,
+      REVIEWS_2026_11_17,
+    );
     expect(stale.map((item) => item.id).sort()).toEqual([
       "ch",
       "fr-eu",
