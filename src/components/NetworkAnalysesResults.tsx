@@ -410,22 +410,15 @@ function HistorySparkline({
 }
 
 function MeasurementTable({
-  title,
   measurements,
   provenance = false,
 }: {
-  title?: string;
   measurements: NetworkMeasurementViewModel[];
   provenance?: boolean;
 }) {
   const messages = useMessages();
   return (
     <div className="min-w-0 max-w-full">
-      {title && (
-        <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-          {title}
-        </h4>
-      )}
       <ul className="divide-y divide-zinc-100 overflow-x-hidden lg:hidden dark:divide-zinc-800">
         {measurements.map((measurement) => (
           <MobileMeasurementItem
