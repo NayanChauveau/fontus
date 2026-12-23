@@ -1,15 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { fillTemplate } from "@/presentation/i18n/fillTemplate";
 import { useMessages } from "@/presentation/i18n/useLocale";
 import type {
   ComparisonViewModel,
+  FamilyStatus,
+  FamilySummaryViewModel,
   NetworkAnalysesViewModel,
   NetworkMeasurementViewModel,
   ParameterHistoryViewModel,
-  PriorityCardViewModel,
   SourceRefViewModel,
 } from "@/presentation/view-models/NetworkAnalysesViewModel";
+
+// Last points drawn under a red family, enough to read a recent trend without opening it.
+const RECENT_POINTS = 20;
+// Fewer numeric values than this and the mini chart would mislead: a sentence replaces it.
+const MIN_CHART_POINTS = 3;
 
 export function NetworkAnalysesResults({
   viewModel,
@@ -23,7 +30,7 @@ export function NetworkAnalysesResults({
 
   return (
     <div className="mt-3 flex min-w-0 max-w-full flex-col gap-4 overflow-x-hidden">
-      <OfficialBanner viewModel={viewModel} />
+      <VerdictBanner viewModel={viewModel} />
 
       {viewModel.comparisonFailed && (
         <p className="text-sm text-amber-800 dark:text-amber-300">
@@ -37,52 +44,60 @@ export function NetworkAnalysesResults({
 
       <section>
         <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-          {messages.analyses.cardsTitle}
+          {messages.analyses.familiesTitle}
         </h4>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {viewModel.priorityCards.map((card) => (
-            <PriorityCard key={card.id} card={card} />
+        {viewModel.alertSummaryLabel && (
+          <p
+            role="status"
+            className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+          >
+            {viewModel.alertSummaryLabel}
+          </p>
+        )}
+        <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+          {viewModel.familySummaries.map((family) => (
+            <FamilyRow
+              key={family.id}
+              family={family}
+              comparisonFailed={viewModel.comparisonFailed}
+              windowFromLabel={viewModel.windowFromLabel}
+            />
           ))}
         </div>
+        <p className="mt-2 text-xs text-zinc-500">{messages.analyses.familyLegend}</p>
       </section>
 
-      {viewModel.parameterHistories.length > 0 && (
-        <HistorySection
-          histories={viewModel.parameterHistories}
-          windowFromLabel={viewModel.windowFromLabel}
-        />
-      )}
-
-      {!viewModel.comparisonFailed && viewModel.priorityMeasurements.length > 0 && (
-        <MeasurementTable
-          title={messages.analyses.comparisonTitle}
-          measurements={viewModel.priorityMeasurements}
-        />
-      )}
-
       {!viewModel.comparisonFailed && (
-        <MeasurementTable
+        <Disclosure
           title={messages.analyses.allAnalysesTitle}
-          measurements={viewModel.exhaustiveMeasurements}
-          provenance
-        />
+          hint={String(viewModel.exhaustiveMeasurements.length)}
+        >
+          <MeasurementTable
+            measurements={viewModel.exhaustiveMeasurements}
+            provenance
+          />
+        </Disclosure>
       )}
 
-      {viewModel.reconstructedSumNote && (
-        <p className="text-xs text-zinc-500">
-          {viewModel.reconstructedSumNote}
-        </p>
-      )}
-      <p className="text-xs text-zinc-500">{messages.analyses.noThresholdNote}</p>
-      <p className="text-xs text-zinc-500">{messages.analyses.whoNote}</p>
-      <p className="text-xs text-zinc-500">{messages.analyses.strictNote}</p>
-      <p className="text-xs text-zinc-500">{viewModel.disclaimer}</p>
-      <SourcesList sources={viewModel.sources} />
+      <Disclosure title={messages.analyses.moreTitle}>
+        <div className="space-y-2">
+          {viewModel.reconstructedSumNote && (
+            <p className="text-xs text-zinc-500">
+              {viewModel.reconstructedSumNote}
+            </p>
+          )}
+          <p className="text-xs text-zinc-500">{messages.analyses.noThresholdNote}</p>
+          <p className="text-xs text-zinc-500">{messages.analyses.whoNote}</p>
+          <p className="text-xs text-zinc-500">{messages.analyses.strictNote}</p>
+          <p className="text-xs text-zinc-500">{viewModel.disclaimer}</p>
+          <SourcesList sources={viewModel.sources} />
+        </div>
+      </Disclosure>
     </div>
   );
 }
 
-function OfficialBanner({
+function VerdictBanner({
   viewModel,
 }: {
   viewModel: NetworkAnalysesViewModel;
@@ -100,153 +115,257 @@ function OfficialBanner({
       : viewModel.bannerTone === "ok"
         ? "text-emerald-800 dark:text-emerald-300"
         : "text-zinc-600 dark:text-zinc-400";
+  const pill =
+    viewModel.bannerTone === "alert"
+      ? { status: "exceedance" as const, label: messages.analyses.verdictNonCompliant }
+      : viewModel.bannerTone === "ok"
+        ? { status: "compliant" as const, label: messages.analyses.verdictCompliant }
+        : { status: "no_threshold" as const, label: messages.analyses.verdictUnknown };
 
   return (
     <div className={`rounded-lg border px-4 py-3 ${tone}`}>
-      <p className={`text-xs font-medium uppercase tracking-wide ${kicker}`}>
-        {messages.analyses.conclusionTitle}
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <p className={`text-xs font-medium uppercase tracking-wide ${kicker}`}>
+          {messages.analyses.verdictKicker}
+        </p>
+        <StatusPill status={pill.status} label={pill.label} />
+      </div>
       <p className="mt-1 text-sm font-medium text-zinc-950 dark:text-zinc-50">
         {viewModel.conclusion ?? messages.analyses.noConclusion}
       </p>
-      {viewModel.limitesBactLabel && (
-        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-          {messages.analyses.limitesBact} : {viewModel.limitesBactLabel}
-        </p>
-      )}
-      {viewModel.limitesPcLabel && (
-        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-          {messages.analyses.limitesPc} : {viewModel.limitesPcLabel}
-        </p>
-      )}
       <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-        {viewModel.officialNote}
-      </p>
-      {viewModel.sampledAtLabel && (
-        <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-          {messages.analyses.sampledAt} {viewModel.sampledAtLabel}
-        </p>
-      )}
-      <p className="mt-1 text-xs text-zinc-500">
+        {viewModel.sampledAtLabel &&
+          `${messages.analyses.sampledAt} ${viewModel.sampledAtLabel} · `}
         {messages.analyses.source} : {viewModel.sourceLabel}
       </p>
-      <p className="mt-2 text-xs text-zinc-500">
-        {viewModel.perParameterDateNote}
-      </p>
-      <p className="mt-2 text-xs text-zinc-500">{viewModel.cardsCampaignNote}</p>
+      <details className="group/notes mt-2">
+        <summary className="cursor-pointer text-xs text-zinc-600 dark:text-zinc-400">
+          {messages.analyses.notesTitle}
+        </summary>
+        <div className="mt-1 space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+          {viewModel.limitesBactLabel && (
+            <p>
+              {messages.analyses.limitesBact} : {viewModel.limitesBactLabel}
+            </p>
+          )}
+          {viewModel.limitesPcLabel && (
+            <p>
+              {messages.analyses.limitesPc} : {viewModel.limitesPcLabel}
+            </p>
+          )}
+          <p>{viewModel.officialNote}</p>
+          <p className="text-zinc-500">{viewModel.perParameterDateNote}</p>
+          <p className="text-zinc-500">{viewModel.cardsCampaignNote}</p>
+        </div>
+      </details>
     </div>
   );
 }
 
-function PriorityCard({ card }: { card: PriorityCardViewModel }) {
-  const messages = useMessages();
-  const hero = card.measurements[0];
-  const rest = card.measurements.slice(1);
-
+function StatusPill({
+  status,
+  label,
+}: {
+  status: FamilyStatus;
+  label: string;
+}) {
+  const tone =
+    status === "exceedance"
+      ? "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+      : status === "compliant"
+        ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+        : "border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300";
+  const dot =
+    status === "exceedance" || status === "compliant"
+      ? "bg-current"
+      : "border border-current";
   return (
-    <article className="rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950">
-      <h5 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-        {card.title}
-      </h5>
-      {!hero ? (
-        <p className="mt-2 text-sm text-zinc-500">{messages.analyses.cardEmpty}</p>
-      ) : (
-        <>
-          <p className="mt-2 text-sm font-medium text-zinc-950 dark:text-zinc-50">
-            {hero.parameterLabel}
-          </p>
-          <p className="mt-1 font-mono text-sm text-zinc-800 dark:text-zinc-200">
-            {hero.valueLabel}
-          </p>
-          {hero.reconstructed && (
-            <p className="text-[11px] text-zinc-500">{messages.analyses.reconstructed}</p>
-          )}
-          <div className="mt-2 text-xs">
-            <ComparisonCell comparison={hero.fr} />
-          </div>
-          {hero.sampledAtLabel && (
-            <p className="mt-2 text-[11px] text-zinc-500">
-              {messages.analyses.sampledAt} {hero.sampledAtLabel}
-            </p>
-          )}
-          {rest.map((measurement) => (
-            <p
-              key={measurement.parameterCode}
-              className="mt-2 text-xs text-zinc-600 dark:text-zinc-400"
-            >
-              {measurement.parameterLabel}
-              {" · "}
-              <span className="font-mono">{measurement.valueLabel}</span>
-            </p>
-          ))}
-        </>
-      )}
-    </article>
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${tone}`}
+    >
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${dot}`} />
+      {label}
+    </span>
   );
 }
 
-function HistorySection({
-  histories,
+function FamilyRow({
+  family,
+  comparisonFailed,
   windowFromLabel,
 }: {
-  histories: ParameterHistoryViewModel[];
+  family: FamilySummaryViewModel;
+  comparisonFailed: boolean;
+  windowFromLabel: string | null;
+}) {
+  const messages = useMessages();
+  const red = family.status === "exceedance";
+  const chartHistory = red
+    ? family.histories.find((history) => numericValues(history).length >= MIN_CHART_POINTS)
+    : undefined;
+
+  return (
+    <details
+      className={`group border-t border-zinc-200 first:border-t-0 dark:border-zinc-800 ${
+        red ? "bg-red-50/70 dark:bg-red-950/20" : ""
+      }`}
+    >
+      <summary className="cursor-pointer list-none px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 [&::-webkit-details-marker]:hidden">
+        <span className="grid items-center gap-x-3 gap-y-0.5 [grid-template-areas:'name_pill_chev''value_value_chev''date_date_chev'] [grid-template-columns:minmax(0,1fr)_auto_1rem] sm:[grid-template-areas:'name_value_pill_date_chev'] sm:[grid-template-columns:8.5rem_minmax(0,1fr)_12.5rem_7.5rem_1rem]">
+          <span className="text-sm font-medium text-zinc-950 [grid-area:name] dark:text-zinc-50">
+            {family.title}
+          </span>
+          <span className="min-w-0 font-mono text-[13px] break-words text-zinc-700 [grid-area:value] sm:truncate dark:text-zinc-300">
+            {family.heroLabel ?? "—"}
+          </span>
+          <span className="justify-self-end [grid-area:pill] sm:justify-self-start">
+            <StatusPill status={family.status} label={family.statusLabel} />
+          </span>
+          <span className="text-xs text-zinc-500 [grid-area:date] sm:justify-self-end">
+            {family.heroDateLabel ?? ""}
+          </span>
+          <span
+            aria-hidden="true"
+            className="text-zinc-400 transition-transform [grid-area:chev] group-open:rotate-90"
+          >
+            ▸
+          </span>
+        </span>
+        {red && chartHistory && (
+          <span className="mt-2 block text-red-700 dark:text-red-400">
+            <HistorySparkline history={chartHistory} recent compact />
+            <span className="block text-[11px] text-zinc-600 dark:text-zinc-400">
+              {fillTemplate(messages.analyses.familyRecentPoints, {
+                count: String(
+                  Math.min(RECENT_POINTS, numericValues(chartHistory).length),
+                ),
+              })}{" "}
+              · {chartHistory.title}
+            </span>
+          </span>
+        )}
+        {red && !chartHistory && (
+          <span className="mt-1 block text-[11px] text-zinc-600 dark:text-zinc-400">
+            {messages.analyses.familyNotEnoughPoints}
+          </span>
+        )}
+      </summary>
+      <div className="space-y-3 border-t border-dashed border-zinc-200 px-4 pt-2 pb-4 dark:border-zinc-800">
+        {family.measurements.length === 0 ? (
+          <p className="text-sm text-zinc-500">{messages.analyses.cardEmpty}</p>
+        ) : comparisonFailed ? (
+          <ul className="space-y-1 text-sm text-zinc-700 dark:text-zinc-300">
+            {family.measurements.map((measurement) => (
+              <li key={measurement.parameterCode}>
+                {measurement.parameterLabel}
+                {" · "}
+                <span className="font-mono">{measurement.valueLabel}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <MeasurementTable measurements={family.measurements} />
+        )}
+        {family.histories.map((history) => (
+          <FamilyHistory
+            key={history.canonicalId}
+            history={history}
+            windowFromLabel={windowFromLabel}
+          />
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function FamilyHistory({
+  history,
+  windowFromLabel,
+}: {
+  history: ParameterHistoryViewModel;
   windowFromLabel: string | null;
 }) {
   const messages = useMessages();
   return (
-    <section>
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-        {messages.analyses.historyTitle}
-      </h4>
+    <article className="rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+      <h5 className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
+        {messages.analyses.historyTitle} · {history.title}
+      </h5>
       {windowFromLabel && (
-        <p className="mb-3 text-xs text-zinc-500">
+        <p className="mt-1 text-xs text-zinc-500">
           {messages.analyses.historyWindow} {windowFromLabel}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        {histories.map((history) => (
-          <article
-            key={history.canonicalId}
-            className="rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950"
-          >
-            <h5 className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
-              {history.title}
-            </h5>
-            <p className="mt-1 text-xs text-zinc-500">{history.statsLabel}</p>
-            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-              {history.trendLabel}
-            </p>
-            {history.warningLabels.map((warning) => (
-              <p key={warning} className="mt-1 text-xs text-amber-800 dark:text-amber-300">
-                {warning}
-              </p>
-            ))}
-            <HistorySparkline history={history} />
-            <ol className="mt-3 max-h-40 space-y-1 overflow-auto text-xs text-zinc-600 dark:text-zinc-400">
-              {history.points.map((point, index) => (
-                <li key={`${history.canonicalId}-${index}`}>
-                  <span className="text-zinc-500">{point.sampledAtLabel}</span>
-                  {" · "}
-                  <span className="font-mono">{point.valueLabel}</span>
-                </li>
-              ))}
-            </ol>
-          </article>
-        ))}
+      <p className="mt-1 text-xs text-zinc-500">{history.statsLabel}</p>
+      <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+        {history.trendLabel}
+      </p>
+      {history.warningLabels.map((warning) => (
+        <p key={warning} className="mt-1 text-xs text-amber-800 dark:text-amber-300">
+          {warning}
+        </p>
+      ))}
+      <div className="text-emerald-700 dark:text-emerald-400">
+        <HistorySparkline history={history} />
       </div>
-    </section>
+      <ol className="mt-3 max-h-40 space-y-1 overflow-auto text-xs text-zinc-600 dark:text-zinc-400">
+        {history.points.map((point, index) => (
+          <li key={`${history.canonicalId}-${index}`}>
+            <span className="text-zinc-500">{point.sampledAtLabel}</span>
+            {" · "}
+            <span className="font-mono">{point.valueLabel}</span>
+          </li>
+        ))}
+      </ol>
+    </article>
   );
+}
+
+function Disclosure({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="group rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:text-zinc-50 [&::-webkit-details-marker]:hidden">
+        <span>{title}</span>
+        <span className="flex items-center gap-2 text-xs font-normal text-zinc-500">
+          {hint}
+          <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+            ▸
+          </span>
+        </span>
+      </summary>
+      <div className="min-w-0 border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        {children}
+      </div>
+    </details>
+  );
+}
+
+function numericValues(history: ParameterHistoryViewModel): number[] {
+  return history.points
+    .map((point) => point.y)
+    .filter((value): value is number => value !== null && Number.isFinite(value));
 }
 
 function HistorySparkline({
   history,
+  recent = false,
+  compact = false,
 }: {
   history: ParameterHistoryViewModel;
+  recent?: boolean;
+  compact?: boolean;
 }) {
   const messages = useMessages();
-  const values = history.points
-    .map((point) => point.y)
-    .filter((value): value is number => value !== null && Number.isFinite(value));
+  const all = numericValues(history);
+  const values = recent ? all.slice(-RECENT_POINTS) : all;
   if (values.length < 2) {
     return null;
   }
@@ -254,21 +373,27 @@ function HistorySparkline({
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
-  const width = 240;
-  const height = 56;
+  const width = compact ? 480 : 240;
+  const height = compact ? 40 : 56;
   const pad = 4;
   const coords = values.map((value, index) => {
     const x = pad + (index / (values.length - 1)) * (width - pad * 2);
     const y = height - pad - ((value - min) / span) * (height - pad * 2);
-    return `${x},${y}`;
+    return { x, y };
   });
+  const last = coords[coords.length - 1];
 
   return (
     <svg
-      role="img"
-      aria-label={`${messages.analyses.historyChart} ${history.title}`}
+      {...(compact
+        ? { "aria-hidden": true }
+        : {
+            role: "img",
+            "aria-label": `${messages.analyses.historyChart} ${history.title}`,
+          })}
       viewBox={`0 0 ${width} ${height}`}
-      className="mt-3 h-14 w-full text-emerald-700 dark:text-emerald-400"
+      preserveAspectRatio="none"
+      className={compact ? "mt-1 block h-10 w-full" : "mt-3 h-14 w-full"}
     >
       <polyline
         fill="none"
@@ -276,27 +401,24 @@ function HistorySparkline({
         strokeWidth="2"
         strokeLinejoin="round"
         strokeLinecap="round"
-        points={coords.join(" ")}
+        vectorEffect="non-scaling-stroke"
+        points={coords.map(({ x, y }) => `${x},${y}`).join(" ")}
       />
+      {compact && last && <circle cx={last.x} cy={last.y} r="3" fill="currentColor" />}
     </svg>
   );
 }
 
 function MeasurementTable({
-  title,
   measurements,
   provenance = false,
 }: {
-  title: string;
   measurements: NetworkMeasurementViewModel[];
   provenance?: boolean;
 }) {
   const messages = useMessages();
   return (
     <div className="min-w-0 max-w-full">
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-        {title}
-      </h4>
       <ul className="divide-y divide-zinc-100 overflow-x-hidden lg:hidden dark:divide-zinc-800">
         {measurements.map((measurement) => (
           <MobileMeasurementItem

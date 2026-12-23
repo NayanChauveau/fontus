@@ -67,6 +67,11 @@ export function buildPriorityCards(
   });
 }
 
+/** The family whose headline ids include this canonical id (e.g. "nitrates" → nitrates). */
+export function familyOfHeadlineId(canonicalId: string): PriorityCardId | null {
+  return CARD_ORDER.find((id) => HERO_IDS[id].includes(canonicalId)) ?? null;
+}
+
 export function cardIdFor(
   measurement: Pick<NetworkMeasurementViewModel, "canonicalId" | "category">,
 ): PriorityCardId | null {

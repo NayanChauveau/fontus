@@ -28,6 +28,8 @@ export type NetworkMeasurementViewModel = {
   converted: boolean;
   reconstructed: boolean;
   sampledAtLabel: string;
+  /** Date only, medium style ("18 juin 2026"); the summary rows use it. */
+  sampledAtShortLabel?: string;
   sourceLabel: string;
   udiLabel: string;
   unitLabel: string | null;
@@ -72,6 +74,28 @@ export type ParameterHistoryViewModel = {
   }>;
 };
 
+export type NormId = "fr" | "eu" | "ch" | "us" | "who";
+
+export type FamilyStatus =
+  | "exceedance"
+  | "compliant"
+  | "inconclusive"
+  | "no_threshold"
+  | "empty"
+  | "unavailable";
+
+export type FamilySummaryViewModel = {
+  id: PriorityCardId;
+  title: string;
+  status: FamilyStatus;
+  exceededNorms: NormId[];
+  statusLabel: string;
+  heroLabel: string | null;
+  heroDateLabel: string | null;
+  measurements: NetworkMeasurementViewModel[];
+  histories: ParameterHistoryViewModel[];
+};
+
 export type NetworkAnalysesViewModel = {
   networkCode: string;
   sampledAtLabel: string | null;
@@ -89,6 +113,8 @@ export type NetworkAnalysesViewModel = {
   windowFromLabel: string | null;
   parameterHistories: ParameterHistoryViewModel[];
   priorityCards: PriorityCardViewModel[];
+  familySummaries: FamilySummaryViewModel[];
+  alertSummaryLabel: string | null;
   priorityMeasurements: NetworkMeasurementViewModel[];
   otherMeasurements: NetworkMeasurementViewModel[];
   exhaustiveMeasurements: NetworkMeasurementViewModel[];

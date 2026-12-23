@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette · Résultats en lecture rapide · Fontus</title>
+<style>
+  :root{
+    --bg:#09090b; --panel:#18181b; --card:#0b0b0e; --line:#27272a; --line2:#3f3f46;
+    --txt:#fafafa; --txt2:#d4d4d8; --mut:#a1a1aa; --mut2:#71717a;
+    --ok:#34d399; --okbg:rgba(16,185,129,.12); --okbd:rgba(16,185,129,.35);
+    --bad:#f87171; --badbg:rgba(239,68,68,.12); --badbd:rgba(239,68,68,.4);
+    --neu:#a1a1aa; --neubg:rgba(161,161,170,.10); --neubd:rgba(161,161,170,.3);
+  }
+  html.light{
+    --bg:#fafafa; --panel:#ffffff; --card:#ffffff; --line:#e4e4e7; --line2:#d4d4d8;
+    --txt:#09090b; --txt2:#27272a; --mut:#52525b; --mut2:#71717a;
+    --ok:#047857; --okbg:#ecfdf5; --okbd:#a7f3d0;
+    --bad:#b91c1c; --badbg:#fef2f2; --badbd:#fecaca;
+    --neu:#52525b; --neubg:#f4f4f5; --neubd:#e4e4e7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#7c2d12;color:#fff;font-size:13px}
+  .bar b{margin-right:6px}
+  .bar button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+  .bar button[aria-pressed=true]{background:#fff;color:#7c2d12}
+  .wrap{max-width:860px;margin:24px auto;padding:0 16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  h3{margin:0 0 4px;font-size:15px}
+  .sub{color:var(--mut);font-size:12px;margin:0 0 14px}
+
+  /* Verdict */
+  .verdict{border:1px solid var(--okbd);background:var(--okbg);border-radius:10px;padding:12px 14px}
+  .verdict .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .kicker{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ok)}
+  .verdict p{margin:4px 0 0;font-weight:500}
+  .verdict .meta{color:var(--mut);font-size:12px;font-weight:400}
+  .verdict details{margin-top:6px}
+  .verdict summary{font-size:12px;color:var(--mut)}
+  .verdict details p{font-weight:400;font-size:12px;color:var(--mut)}
+
+  /* Pills */
+  .pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:999px;border:1px solid;padding:2px 10px;font-size:12px;font-weight:500}
+  .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .pill.ok{color:var(--ok);background:var(--okbg);border-color:var(--okbd)}
+  .pill.bad{color:var(--bad);background:var(--badbg);border-color:var(--badbd)}
+  .pill.neu{color:var(--neu);background:var(--neubg);border-color:var(--neubd)}
+  .pill.neu::before{background:transparent;border:1.5px solid currentColor;width:6px;height:6px}
+
+  /* Family rows */
+  .sect{margin:18px 0 6px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mut2)}
+  .rows{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+  details.fam{border-top:1px solid var(--line)}
+  details.fam:first-child{border-top:0}
+  details.fam.bad{background:var(--badbg)}
+  summary{cursor:pointer;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  .row{display:grid;grid-template-columns:1fr 1.3fr 150px 50px 14px;gap:12px;align-items:center;padding:11px 14px;min-height:48px}
+  .row .name{font-weight:500}
+  .row .val{color:var(--txt2)} .row .pill{justify-self:start}
+  .row .date{color:var(--mut2);font-size:12px;text-align:right}
+  .chev{color:var(--mut2);transition:transform .15s}
+  details[open] > summary .chev{transform:rotate(90deg)}
+  summary:focus-visible{outline:2px solid var(--ok);outline-offset:-2px}
+  .spark{display:block;padding:0 14px 10px}
+  .spark small{color:var(--mut);font-size:11px}
+  .body{padding:4px 14px 14px;border-top:1px dashed var(--line)}
+  .body table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+  .body th{text-align:left;color:var(--mut2);font-weight:500;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+  .body td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  .body td.n{color:var(--txt2)}
+  .c-ok{color:var(--ok)} .c-bad{color:var(--bad);font-weight:600} .c-neu{color:var(--mut2)}
+  .hist{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+  .hist h5{margin:0;font-size:13px}
+  .hist .stats{color:var(--mut);font-size:12px;margin:2px 0 6px}
+  .more summary{padding:12px 14px;font-weight:500;display:flex;justify-content:space-between}
+  .more{border:1px solid var(--line);border-radius:10px;margin-top:10px;background:var(--card)}
+  .more .body p{color:var(--mut);font-size:12px}
+  .legend{color:var(--mut2);font-size:11.5px;margin-top:8px}
+  .alertsum{margin:0 0 8px;padding:8px 12px;border:1px solid var(--badbd);background:var(--badbg);color:var(--bad);border-radius:8px;font-size:13px;font-weight:500}
+  .verdict.bad{border-color:var(--badbd);background:var(--badbg)}
+  .verdict.bad .kicker{color:var(--bad)}
+  .nopts{color:var(--mut);font-size:11px;padding:0 14px 10px;display:block}
+
+  @media (max-width:640px){
+    .row{grid-template-columns:1fr auto 14px;grid-template-areas:"n p c" "v d c";row-gap:2px}
+    .row .name{grid-area:n}.row .pill{grid-area:p;justify-self:end}
+    .row .val{grid-area:v;font-size:12.5px}.row .date{grid-area:d}
+    .row .chev{grid-area:c;align-self:center}
+    .tscroll{overflow-x:auto}.body table{min-width:520px;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="bar" role="region" aria-label="Contrôles de la maquette">
+  <b>Maquette</b>
+  <button type="button" data-mode="real" aria-pressed="true">Rennes · données réelles</button>
+  <button type="button" data-mode="fake" aria-pressed="false">Exemple fictif : nitrates à 42 mg/L</button>
+  <button type="button" data-mode="multi" aria-pressed="false">Exemple fictif : 2 familles en rouge</button>
+  <span style="opacity:.6">|</span>
+  <button type="button" id="theme" aria-pressed="false">Mode clair</button>
+</div>
+
+<div class="wrap">
+  <div class="panel">
+    <h3>Dernières analyses</h3>
+    <p class="sub">Réseau CEBR_VILLEJEAN/ROPHEMEL/MEZIERES/AVA_RENNES · code 035004230</p>
+
+    <div class="verdict" id="verdict">
+      <div class="top">
+        <div>
+          <div class="kicker">Conclusion ARS · verdict légal</div>
+          <p id="verdictText">Eau conforme aux exigences de qualité pour l’ensemble des paramètres mesurés.</p>
+          <p class="meta">Prélèvement du 29 juin 2026 · Hub’Eau (SISE-Eaux)</p>
+        </div>
+        <span class="pill ok" id="verdictPill">conforme</span>
+      </div>
+      <details>
+        <summary>Notes et méthode ▸</summary>
+        <p>Limites bactériologiques : conformes · Limites physico-chimiques : conformes.</p>
+        <p>Conclusion officielle de l’ARS, non recalculée. Chaque famille ci-dessous garde la date de sa dernière mesure : les campagnes PFAS sont souvent distinctes du contrôle courant.</p>
+      </details>
+    </div>
+
+    <div class="sect">Ce qu’on a mesuré · comparé aux normes FR, UE, Suisse, US et OMS</div>
+    <p class="alertsum" id="alertsum" hidden></p>
+    <div class="rows" id="rows"></div>
+    <p class="legend">Rouge : au moins une norme dépassée (la pastille dit laquelle). Seule la conclusion ARS fait foi en France.</p>
+
+    <details class="more">
+      <summary>Toutes les analyses <span class="c-neu">388 paramètres ▸</span></summary>
+      <div class="body"><p>Ici, le grand tableau actuel (valeur, unité, FR, UE, CH, US, OMS, stricte, date, UDI, source), inchangé.</p></div>
+    </details>
+    <details class="more">
+      <summary>Sources et notes de méthode <span class="c-neu">▸</span></summary>
+      <div class="body"><p>Ici, les notes actuelles (PFAS individuels, OMS, colonne « Stricte », somme reconstruite, avertissement) et la liste des sources.</p></div>
+    </details>
+  </div>
+</div>
+
+<script>
+const NITRATES = [["12/03",39.3],["12/03",22.8],["16/03",17.2],["17/03",17.8],["17/03",31.3],["19/03",13.3],["26/03",21.8],["30/03",19.3],["02/04",16.9],["07/04",28.7],["07/04",17.3],["08/04",25],["08/04",20.3],["09/04",22.6],["13/04",38.6],["14/04",22.2],["16/04",23.4],["22/04",25.3],["22/04",28.2],["28/04",25.7],["28/04",18],["28/04",21.2],["05/05",22.9],["05/05",39.5],["06/05",16.2],["06/05",17.3],["06/05",15.8],["11/05",35],["11/05",26.5],["11/05",33.2],["20/05",21.1],["20/05",16.7],["20/05",36.2],["21/05",23.3],["26/05",17.9],["27/05",37.6],["28/05",18.3],["01/06",15.8],["01/06",18.3],["03/06",38.4],["04/06",35.3],["08/06",29.3],["09/06",15.5],["10/06",15.6],["16/06",21.5],["17/06",18.6],["18/06",16.2],["23/06",14.9],["23/06",16.3],["24/06",15.7],["25/06",23.4],["29/06",15],["29/06",18.3]];
+
+// cmp: [FR, UE, CH, US, OMS] — "ok" | "bad" | "-" (pas de seuil) | "nc" (non comparable)
+function families(mode){
+  const fake = mode !== "real";
+  const multi = mode === "multi";
+  const nitr = fake ? "42,0" : "18,3";
+  const nitrCmp = fake ? ["ok","ok","bad","ok","ok"] : ["ok","ok","ok","ok","ok"];
+  const nitrLim = ["50","50","40","44,3","50"];
+  const pfas = multi
+    ? {val:"Somme PFAS-20 · 0,12 µg/L",status:"bad",exceeded:["FR","UE"],
+       subs:[["Somme PFAS-20","0,12 µg/L",["bad","bad","-","-","-"],["0,1","0,1"]],["PFOA","0,0030 µg/L",["-","-","ok","-","-"]],["PFOS","0,0060 µg/L",["-","-","ok","-","-"]],["PFHxS","0,0090 µg/L",["-","-","ok","-","-"]],["+ 17 autres substances","voir le tableau complet",""]]}
+    : {val:"Somme PFAS-20 · <0,0226 µg/L",status:"ok",
+       subs:[["Somme PFAS-20","<0,0226 µg/L",["ok","ok","-","-","-"]],["PFOA","<0,0010 µg/L",["-","-","ok","-","-"]],["PFOS","<0,0010 µg/L",["-","-","ok","-","-"]],["PFHxS","<0,0010 µg/L",["-","-","ok","-","-"]],["+ 17 autres substances","non détectées","" ]]};
+  const fam = [
+    {id:"pfas",name:"PFAS",date:"06/05",...pfas,
+      hist:{title:"Somme PFAS-20",stats:"2 mesures depuis le 12 mars · pas assez de points pour une tendance"}},
+    {id:"nitrates",name:"Nitrates",val:nitr+" mg/L",date:"29/06",status:fake?"bad":"ok",exceeded:fake?["CH"]:[],
+      subs:[["Nitrates",nitr+" mg/L",nitrCmp,nitrLim],["Nitrites","<0,02 mg/L",["ok","ok","ok","ok","ok"]],["Ammonium","<0,03 mg/L",["ok","ok","-","-","-"]]],
+      hist:{title:"Nitrates",stats:"Min 13,3 · Médiane 21,5 · Max 39,5 mg/L (53 mesures) · tendance à la baisse",series:true}},
+    {id:"pesticides",name:"Pesticides",val:"Atrazine · <0,020 µg/L",date:"24/06",status:"ok",
+      subs:[["Atrazine","<0,020 µg/L",["ok","ok","ok","ok","ok"]],["Total pesticides","<SEUIL",["nc","nc","-","-","-"]]]},
+    {id:"lead",name:"Plomb",val:"<1,0 µg/L",date:"06/05",status:"ok",
+      subs:[["Plomb","<1,0 µg/L",["ok","ok","ok","ok","ok"]]],hist:{title:"Plomb",stats:"2 mesures · pas assez de points pour une tendance"}},
+    {id:"arsenic",name:"Arsenic",val:"<0,20 µg/L",date:"06/05",status:"ok",
+      subs:[["Arsenic","<0,20 µg/L",["ok","ok","ok","ok","ok"]]]},
+    {id:"microbio",name:"Microbiologie",val:"E. coli · 0 /100 mL",date:"29/06",status:"ok",
+      subs:[["Escherichia coli","0 n/100 mL",["ok","ok","ok","ok","ok"]],["Entérocoques","0 n/100 mL",["ok","ok","ok","-","-"]]]},
+    {id:"hardness",name:"Calcaire",val:"15,6 °f",date:"29/06",status:"neu",label:"pas de seuil",
+      subs:[["Dureté (TH)","15,6 °f",["-","-","-","-","-"]]]},
+  ];
+  // Rouge d'abord ; parmi les rouges, ceux qui dépassent la limite française en premier.
+  const rank = f => f.status!=="bad" ? 2 : (f.exceeded.includes("FR") ? 0 : 1);
+  return fam.map((f,i)=>({...f,i})).sort((a,b)=>rank(a)-rank(b) || a.i-b.i);
+}
+
+function pill(f){
+  if(f.status==="bad") return `<span class="pill bad">dépasse ${f.exceeded.join(", ")}</span>`;
+  if(f.status==="ok") return `<span class="pill ok">conforme</span>`;
+  return `<span class="pill neu">${f.label}</span>`;
+}
+
+function spark(values, limit, w=600, h=70){
+  const max=Math.max(...values, limit||0)*1.08, min=0, p=4;
+  const X=i=>p+i/(values.length-1)*(w-2*p), Y=v=>h-p-(v-min)/(max-min)*(h-2*p);
+  const pts=values.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const lim = limit ? `<line x1="0" x2="${w}" y1="${Y(limit)}" y2="${Y(limit)}" stroke="var(--bad)" stroke-dasharray="4 4" stroke-width="1.2"/><text x="${w-4}" y="${Y(limit)+13}" text-anchor="end" font-size="11" fill="var(--bad)">limite CH 40 mg/L</text>`:"";
+  const last = values.length-1;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="Historique">${lim}<polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" points="${pts}"/><circle cx="${X(last)}" cy="${Y(values[last])}" r="3.5" fill="currentColor"/></svg>`;
+}
+
+function cell(s, lim){
+  if(s==="ok") return `<span class="c-ok">conforme</span>${lim?`<br><span class="c-neu mono">/ ${lim}</span>`:""}`;
+  if(s==="bad") return `<span class="c-bad">dépasse</span>${lim?`<br><span class="c-neu mono">/ ${lim}</span>`:""}`;
+  if(s==="nc") return `<span class="c-neu">non comparable</span>`;
+  return `<span class="c-neu">—</span>`;
+}
+
+function render(mode){
+  const fake = mode !== "real";
+  const fams = families(mode);
+  const reds = fams.filter(f=>f.status==="bad");
+  const sum = document.getElementById("alertsum");
+  sum.hidden = reds.length === 0;
+  sum.textContent = reds.length === 1
+    ? `1 famille dépasse au moins une norme : ${reds[0].name} (${reds[0].exceeded.join(", ")})`
+    : `${reds.length} familles dépassent au moins une norme : ` + reds.map(f=>`${f.name} (${f.exceeded.join(", ")})`).join(" · ");
+  const multi = mode === "multi";
+  document.getElementById("verdict").classList.toggle("bad", multi);
+  document.getElementById("verdictText").textContent = multi
+    ? "Eau non conforme aux limites de qualité pour les PFAS. Restrictions éventuelles : se référer à la mairie ou à l’ARS."
+    : "Eau conforme aux exigences de qualité pour l’ensemble des paramètres mesurés.";
+  const vp = document.getElementById("verdictPill");
+  vp.className = "pill " + (multi ? "bad" : "ok");
+  vp.textContent = multi ? "non conforme" : "conforme";
+  const series = fake ? [...NITRATES.map(x=>x[1]).slice(0,-1), 42] : NITRATES.map(x=>x[1]);
+  document.getElementById("rows").innerHTML = fams.map(f=>{
+    const showSpark = f.status==="bad" && f.hist && f.hist.series;
+    const rows = f.subs.map(s=> s[2]==="" ? `<tr><td class="n c-neu" colspan="7">${s[0]} · ${s[1]}</td></tr>` :
+      `<tr><td class="n">${s[0]}</td><td class="mono">${s[1]}</td>${s[2].map((c,i)=>`<td class="${i>1?"hide-m":""}">${cell(c, s[3]&&s[3][i])}</td>`).join("")}</tr>`).join("");
+    const hist = f.hist ? `<div class="hist"><h5>Historique · ${f.hist.title}</h5><div class="stats">${f.hist.stats}</div>${f.hist.series?`<div style="color:${f.status==="bad"?"var(--bad)":"var(--ok)"}">${spark(series, fake?40:null)}</div>`:""}</div>` : "";
+    return `<details class="fam ${f.status==="bad"?"bad":""}">
+      <summary><div class="row"><span class="name">${f.name}</span><span class="val mono">${f.val}</span>${pill(f)}<span class="date">${f.date}</span><span class="chev" aria-hidden="true">▸</span></div>
+      ${showSpark?`<div class="spark" style="color:var(--bad)">${spark(series.slice(-20),40,600,46)}<small>20 dernières mesures · la dernière dépasse la limite suisse (40 mg/L), reste sous la limite française (50 mg/L)</small></div>`:""}
+      ${f.status==="bad" && !showSpark?`<span class="nopts">Historique : pas assez de mesures pour une courbe (${f.hist?f.hist.stats.split(" ")[0]:"0"} mesures)</span>`:""}</summary>
+      <div class="body"><div class="tscroll"><table><thead><tr><th>Substance</th><th>Résultat</th><th>FR</th><th>UE</th><th class="hide-m">CH</th><th class="hide-m">US</th><th class="hide-m">OMS</th></tr></thead><tbody>${rows}</tbody></table></div>${hist}</div>
+    </details>`;
+  }).join("");
+}
+
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("[data-mode]").forEach(x=>x.setAttribute("aria-pressed", x===b));
+  render(b.dataset.mode);
+}));
+document.getElementById("theme").addEventListener("click",e=>{
+  const on=document.documentElement.classList.toggle("light");
+  e.target.setAttribute("aria-pressed",on); e.target.textContent=on?"Mode sombre":"Mode clair";
+});
+render("real");
+</script>
+</body>
+</html>
