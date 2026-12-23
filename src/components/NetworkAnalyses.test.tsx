@@ -104,9 +104,9 @@ describe("NetworkAnalyses", () => {
                 {
                   parameterCode: "8847",
                   parameterLabel: "Somme PFAS-20",
-                  rawText: "0,01",
+                  rawText: "<0,01",
                   numericValue: 0.01,
-                  qualifier: "eq",
+                  qualifier: "lt",
                   unit: "µg/L",
                   sampledAt: "2026-01-01T00:00:00.000Z",
                   resolution: {
@@ -277,7 +277,7 @@ describe("NetworkAnalyses", () => {
                   sourceUrl: "https://www.fedlex.admin.ch",
                 },
                 us: {
-                  status: "compliant",
+                  status: "exceedance",
                   kind: "legal_limit",
                   binding: true,
                   thresholdLabel: "0,001 / 0,004 µg/L",
@@ -471,12 +471,26 @@ describe("NetworkAnalyses", () => {
     await waitFor(() => {
       expect(screen.getByText("Eau conforme")).toBeTruthy();
     });
-    expect(screen.getByText("Historique")).toBeTruthy();
+    expect(screen.getAllByText(/^Historique · /).length).toBeGreaterThan(0);
     expect(screen.getByText("tendance stable")).toBeTruthy();
     expect(screen.getByText(/quantification a changé/)).toBeTruthy();
     expect(screen.getByLabelText(/Évolution Nitrates/)).toBeTruthy();
-    expect(screen.getByText("Points de vigilance")).toBeTruthy();
-    expect(screen.getByText("Comparaison par substance")).toBeTruthy();
+    expect(screen.queryByText("Points de vigilance")).toBeNull();
+    expect(screen.queryByText("Comparaison par substance")).toBeNull();
+    expect(screen.getByText(/^Ce qu’on a mesuré/)).toBeTruthy();
+    expect(
+      screen.getByText("1 famille dépasse au moins une norme : PFAS (US)"),
+    ).toBeTruthy();
+    expect(screen.getAllByText("dépasse US").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText("Historique : pas assez de valeurs chiffrées pour une courbe"),
+    ).toBeTruthy();
+    const pfasRow = screen.getAllByText("PFAS")[0]?.closest("details");
+    expect(pfasRow?.open).toBe(false);
+    const pfasSummary = pfasRow?.querySelector("summary");
+    expect(pfasSummary?.querySelector("div, p, ul, ol, table")).toBeNull();
+    expect(pfasSummary?.textContent).toContain("PFOA · 0,001 µg/L");
+    expect(screen.getByText("Notes et méthode")).toBeTruthy();
     expect(screen.getByText("Toutes les analyses")).toBeTruthy();
     expect(screen.getByText("Sources")).toBeTruthy();
     expect(screen.getByText("Mesures")).toBeTruthy();
@@ -486,7 +500,7 @@ describe("NetworkAnalyses", () => {
     expect(screen.getByRole("link", { name: "Source du seuil" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "OPBD" })).toBeTruthy();
     expect(screen.getByText("Limites bactériologiques : conformes")).toBeTruthy();
-    expect(screen.getByText("PFAS")).toBeTruthy();
+    expect(screen.getAllByText("PFAS").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Pas d’analyse récente").length).toBeGreaterThan(0);
     expect(screen.getByText(/On ne dit pas si l’eau/)).toBeTruthy();
     expect(screen.getAllByText("Somme PFAS-20").length).toBeGreaterThan(0);
@@ -823,8 +837,9 @@ describe("NetworkAnalyses", () => {
         screen.getByText(/comparaisons sont temporairement indisponibles/i),
       ).toBeTruthy();
     });
-    expect(screen.queryByText("Comparaison par substance")).toBeNull();
     expect(screen.queryByText("Toutes les analyses")).toBeNull();
+    expect(screen.getAllByText("comparaison indisponible")).toHaveLength(7);
+    expect(screen.queryByText(/famille.* dépasse/)).toBeNull();
   });
 
   it("remaps copy on locale switch without refetch", async () => {
