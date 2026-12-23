@@ -4,9 +4,11 @@ const EU_CITATION =
   "Directive (UE) 2020/2184 du 16 décembre 2020, annexe I";
 const EU_URL =
   "https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32020L2184";
+// The limits are in annex I of the consolidated arrêté of 11 January 2007; the arrêté of
+// 30 December 2022 (JORFTEXT000046849403) only amended it, from 1 January 2023.
 const FR_CITATION =
-  "Arrêté du 30 décembre 2022 relatif aux eaux destinées à la consommation humaine";
-const FR_URL = "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000046879740";
+  "Arrêté du 11 janvier 2007 relatif aux limites et références de qualité des eaux destinées à la consommation humaine, annexe I (modifié par l’arrêté du 30 décembre 2022)";
+const FR_URL = "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000465574";
 
 const EU_FROM = utc("1998-12-25");
 const FR_FROM = utc("2007-01-11");

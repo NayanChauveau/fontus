@@ -8,12 +8,13 @@ If a link redirects, keep the **final official URL** in `sourceUrl` / `citation`
 
 | Role | URL |
 |------|-----|
-| FR arrêté EDCH (seed `sourceUrl`) | https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000046879740 |
+| FR arrêté du 11 janvier 2007, consolidated, annexe I (seed `sourceUrl`) | https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000465574 |
+| FR arrêté du 30 décembre 2022 (amending text, in force 2023-01-01) | https://www.legifrance.gouv.fr/loda/id/JORFTEXT000046849403 |
 | Search later amending arrêtés | https://www.legifrance.gouv.fr/ (query: eaux destinées à la consommation humaine) |
 | UE directive 2020/2184 | https://eur-lex.europa.eu/legal-content/FR/TXT/?uri=CELEX:32020L2184 |
 | EUR-Lex HTML / annex I | same CELEX, open the **annex** tables, not only the recitals |
 
-Also check whether a newer JORF text **replaces** the 30 décembre 2022 arrêté. If yes, new `FR_CITATION` / `FR_URL` and version affected rows.
+Also check whether a newer JORF text amends or **replaces** the arrêté du 11 janvier 2007 (Légifrance shows "Dernière mise à jour des données de ce texte"). If yes, new `FR_CITATION` / `FR_URL` and version affected rows.
 
 PFAS-20 0.1 µg/L and lead 5 µg/L / chromium 25 µg/L (2036) are already dated in `frEuCatalog.ts`. Confirm against the **in-force** annex, not a press release.
 
@@ -21,7 +22,7 @@ PFAS-20 0.1 µg/L and lead 5 µg/L / chromium 25 µg/L (2036) are already dated 
 
 | Role | URL |
 |------|-----|
-| OPBD RS 817.022.11 | https://www.fedlex.admin.ch/eli/cc/2017/163/fr |
+| OPBD RS 817.022.11 | https://www.fedlex.admin.ch/eli/cc/2017/153/fr |
 | OSAV PFAS | https://www.blv.admin.ch/fr/pfas-fr |
 | RO 2026 369 (lead/chromium from 2026-08-01) | https://www.fedlex.admin.ch/eli/oc/2026/369/fr |
 
@@ -46,7 +47,7 @@ Do **not** seed OSAV consultation values.
 
 | Role | URL |
 |------|-----|
-| GDWQ 4th ed. + addenda | https://www.who.int/publications/i/item/9789240045064 |
+| GDWQ 4th ed. + addenda | https://www.who.int/publications/i/item/9789240121225 |
 | WHO publications search | https://www.who.int/publications |
 
 - All WHO rows are `quality_reference`, `binding: false`.

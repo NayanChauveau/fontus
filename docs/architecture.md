@@ -88,7 +88,7 @@ Module `parameters` : dictionnaire canonique + alias SANDRE / SISE / CAS + conve
 
 Modules `norms` + `comparison` : seuils FR/UE versionnés + moteur à la date du prélèvement.
 
-- Seed cité (directive (UE) 2020/2184, arrêté du 30 décembre 2022) ; jamais de seuil dans React
+- Seed cité (directive (UE) 2020/2184, arrêté du 11 janvier 2007 modifié par l’arrêté du 30 décembre 2022) ; jamais de seuil dans React
 - Statuts : `compliant` | `exceedance` | `below_loq` | `not_comparable` | `no_threshold`
 - `< LQ` sous le seuil = conforme ; LQ au-dessus du seuil = `below_loq`
 - `quality_reference` n’est jamais une `legal_limit` ; le bandeau ARS n’est pas recalculé
