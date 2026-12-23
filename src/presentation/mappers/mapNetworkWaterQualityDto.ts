@@ -13,6 +13,7 @@ import type {
   ParameterHistoryViewModel,
 } from "../view-models/NetworkAnalysesViewModel";
 import { buildExhaustiveRows } from "./buildExhaustiveRows";
+import { alertSummaryLabel, buildFamilySummaries } from "./buildFamilySummaries";
 import { buildPriorityCards } from "./buildPriorityCards";
 import { collectSources } from "./collectSources";
 import { resolveBannerTone } from "./resolveBannerTone";
@@ -40,19 +41,38 @@ export function mapNetworkWaterQualityDto(
     sample?.source === "hubeau"
       ? messages.analyses.sourceHubEau
       : sample?.source ?? messages.analyses.sourceHubEau;
-  const measurements = dto.latestMeasurements.map((measurement) =>
-    toMeasurementViewModel(
-      measurement,
-      measurement.sampledAt
-        ? formatSampledAt(measurement.sampledAt, dateLocale)
-        : (sampledAtLabel ?? ""),
-      sourceLabel,
-      dto.networkCode,
-      i18n,
-    ),
+  const measurements = dto.latestMeasurements.map((measurement) => {
+    const sampledAt = measurement.sampledAt ?? sample?.sampledAt ?? null;
+    return {
+      ...toMeasurementViewModel(
+        measurement,
+        measurement.sampledAt
+          ? formatSampledAt(measurement.sampledAt, dateLocale)
+          : (sampledAtLabel ?? ""),
+        sourceLabel,
+        dto.networkCode,
+        i18n,
+      ),
+      ...(sampledAt
+        ? { sampledAtShortLabel: formatShortDate(sampledAt, dateLocale) }
+        : {}),
+    };
+  });
+  const parameterHistories = (dto.parameterHistories ?? []).map((history) =>
+    toHistoryViewModel(history, i18n),
   );
 
   const priorityMeasurements = measurements.filter((row) => row.priority);
+  const priorityCards = buildPriorityCards(
+    priorityMeasurements,
+    messages,
+    dateLocale,
+  );
+  const comparisonFailed = dto.comparisonFailed === true;
+  const familySummaries = buildFamilySummaries(
+    { cards: priorityCards, histories: parameterHistories, comparisonFailed },
+    messages,
+  );
   const pageSourceLabel =
     dto.source === "cache"
       ? messages.analyses.sourceCache
@@ -79,21 +99,17 @@ export function mapNetworkWaterQualityDto(
       sampledAtLabel ?? "—",
     ),
     cardsCampaignNote: messages.analyses.cardsCampaignNote,
-    comparisonFailed: dto.comparisonFailed === true,
+    comparisonFailed,
     perParameterDateNote: messages.analyses.perParameterDateNote,
     disclaimer: messages.analyses.disclaimer,
     sourceLabel: pageSourceLabel,
     windowFromLabel: dto.windowFrom
       ? formatDateOnly(dto.windowFrom, dateLocale)
       : null,
-    parameterHistories: (dto.parameterHistories ?? []).map((history) =>
-      toHistoryViewModel(history, i18n),
-    ),
-    priorityCards: buildPriorityCards(
-      priorityMeasurements,
-      messages,
-      dateLocale,
-    ),
+    parameterHistories,
+    priorityCards,
+    familySummaries,
+    alertSummaryLabel: alertSummaryLabel(familySummaries, messages),
     priorityMeasurements,
     otherMeasurements: measurements.filter((row) => !row.priority),
     exhaustiveMeasurements: buildExhaustiveRows(
@@ -265,6 +281,17 @@ function formatSampledAt(iso: string, dateLocale: string): string {
   return new Intl.DateTimeFormat(dateLocale, {
     dateStyle: "long",
     timeStyle: "short",
+    timeZone: "Europe/Paris",
+  }).format(date);
+}
+
+function formatShortDate(iso: string, dateLocale: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return new Intl.DateTimeFormat(dateLocale, {
+    dateStyle: "long",
     timeZone: "Europe/Paris",
   }).format(date);
 }
