@@ -78,6 +78,14 @@ describe("mapNetworkWaterQualityDto", () => {
     expect(
       viewModel.priorityCards.find((card) => card.id === "nitrates")?.empty,
     ).toBe(false);
+    expect(viewModel.familySummaries).toHaveLength(7);
+    const nitratesFamily = viewModel.familySummaries.find(
+      (family) => family.id === "nitrates",
+    );
+    expect(nitratesFamily?.heroLabel).toBe("Nitrites · <0,01 mg/L");
+    expect(nitratesFamily?.heroDateLabel).toBe("18 juin 2026");
+    expect(nitrites?.sampledAtShortLabel).toBe("18 juin 2026");
+    expect(viewModel.alertSummaryLabel).toBeNull();
     expect(viewModel.disclaimer).toMatch(/verdict légal/);
     expect(viewModel.parameterHistories).toEqual([]);
     expect(viewModel.windowFromLabel).toMatch(/2025/);
