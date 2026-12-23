@@ -167,6 +167,22 @@ describe("buildFamilySummaries", () => {
     expect(family(families, "pfas").heroLabel).toBe("PFOS · 0,2 µg/L");
   });
 
+    it("has no date label when the hero has no date", () => {
+    const families = summaries([
+      measurement({ canonicalId: "lead", category: "metals", parameterLabel: "Plomb", sampledAtLabel: "" }),
+    ]);
+    expect(family(families, "lead").heroDateLabel).toBeNull();
+  });
+
+  it("keeps a measurement without canonical id and still attaches histories by known ids", () => {
+    const families = summaries(
+      [measurement({ canonicalId: null, category: "pfas", parameterLabel: "PFAS inconnu" })],
+      [history("pfas20")],
+    );
+    expect(family(families, "pfas").measurements).toHaveLength(1);
+    expect(family(families, "pfas").histories.map((item) => item.canonicalId)).toEqual(["pfas20"]);
+  });
+
     it("uses the given messages", () => {
     const cards = buildPriorityCards(
       [measurement({ canonicalId: "lead", category: "metals", parameterLabel: "Lead", eu: cmp("exceedance") })],

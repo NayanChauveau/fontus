@@ -790,6 +790,103 @@ describe("NetworkAnalyses", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("draws a mini chart under a red family with enough numeric history", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          networkCode: "033001214",
+          windowFrom: "2025-09-02",
+          source: "cache",
+          latestSample: null,
+          parameterHistories: [
+            {
+              canonicalId: "nitrates",
+              canonicalName: "Nitrates",
+              unit: "mg/L",
+              min: 42,
+              max: 42,
+              median: 42,
+              count: 3,
+              trend: "stable",
+              warnings: [],
+              points: [
+                {
+                  parameterCode: "1340",
+                  parameterLabel: "Nitrates",
+                  rawText: "42",
+                  numericValue: 42,
+                  qualifier: "eq",
+                  unit: "mg/L",
+                  sampledAt: "2026-04-01T00:00:00.000Z",
+                  resolution: null,
+                },
+                {
+                  parameterCode: "1340",
+                  parameterLabel: "Nitrates",
+                  rawText: "42",
+                  numericValue: 42,
+                  qualifier: "eq",
+                  unit: "mg/L",
+                  sampledAt: "2026-05-01T00:00:00.000Z",
+                  resolution: null,
+                },
+                {
+                  parameterCode: "1340",
+                  parameterLabel: "Nitrates",
+                  rawText: "42",
+                  numericValue: 42,
+                  qualifier: "eq",
+                  unit: "mg/L",
+                  sampledAt: "2026-06-01T00:00:00.000Z",
+                  resolution: null,
+                },
+              ],
+            },
+          ],
+          latestMeasurements: [
+            {
+              parameterCode: "1340",
+              parameterLabel: "Nitrates",
+              rawText: "42",
+              numericValue: 42,
+              qualifier: "eq",
+              unit: "mg/L",
+              sampledAt: "2026-06-18T11:40:00.000Z",
+              resolution: {
+                canonicalId: "nitrates",
+                canonicalName: "Nitrates",
+                category: "nutrients",
+                displayPriority: 20,
+                canonicalUnit: "mg/L",
+                canonicalNumericValue: 42,
+                conversion: "identity",
+              },
+              comparisons: {
+                fr: { status: "compliant", kind: "legal_limit", binding: true, thresholdLabel: "42 / 50 mg/L", citation: null, sourceUrl: null },
+                eu: null,
+                ch: { status: "exceedance", kind: "legal_limit", binding: true, thresholdLabel: "42 / 40 mg/L", citation: null, sourceUrl: null },
+                us: null,
+                who: null,
+                strict: null,
+              },
+            },
+          ],
+        }),
+      ),
+    );
+    render(<NetworkAnalyses networkCode="033001218" />);
+    await waitFor(() => {
+      expect(
+        screen.getByText("1 famille dépasse au moins une norme : Nitrates (CH)"),
+      ).toBeTruthy();
+    });
+    const summary = screen.getAllByText("Nitrates")[0]?.closest("details")?.querySelector("summary");
+    expect(summary?.querySelector("svg[aria-hidden='true'] circle")).toBeTruthy();
+    expect(summary?.textContent).toContain("3 dernières mesures · Nitrates");
+    expect(screen.getByLabelText("Évolution Nitrates")).toBeTruthy();
+  });
+
   it("hides comparison tables when comparison failed", async () => {
     vi.stubGlobal(
       "fetch",
