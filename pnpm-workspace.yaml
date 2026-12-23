@@ -3,6 +3,8 @@ allowBuilds:
   supabase: true
   unrs-resolver: true
 overrides:
-  "vite@<8.2.4": 8.2.4
+  "vite@<8.2.6": 8.2.6
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
+  "minimatch@>=11.0.6 <11.0.10": 11.0.10
   "brace-expansion@<1.1.21": 1.1.22
   "esbuild@<0.25.0": 0.25.0
