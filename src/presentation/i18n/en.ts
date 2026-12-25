@@ -228,6 +228,7 @@ export const en = {
     nitrates: "Nitrates",
     lead: "Lead",
     cities: "Major cities",
+    about: "About / Press",
     support: "Support",
   },
   legal: {
@@ -264,6 +265,33 @@ export const en = {
   },
   pages: {
     cta: "See the analyses for your municipality",
+    about: {
+      title: "About Fontus and press contact",
+      description:
+        "Fontus in brief: tap water quality from official Hub’Eau / SISE-Eaux analyses, press contact, method, source code and pitch.",
+      summaryTitle: "Fontus in 3 sentences",
+      summary1:
+        "Fontus shows tap water quality from an address, based on official Hub’Eau / SISE-Eaux analyses, compared with five standards: France, European Union, Switzerland, United States and WHO.",
+      summary2:
+        "The ARS conclusion for the sample is reproduced, not recalculated.",
+      summary3: "The site is free, with no ads and no tracking cookies.",
+      whoTitle: "Who is behind Fontus?",
+      whoBody:
+        "Fontus is an independent personal project. Fontus is not an ARS or ministry service.",
+      contactTitle: "Press contact",
+      contactBody:
+        "Journalists and associations: for a question, an interview or a data request, write to",
+      emailAt: "at",
+      methodTitle: "Data and method",
+      methodIntro: "To understand where the figures come from and how to read them:",
+      sourceLink: "Hub’Eau, the source of the analyses (SISE-Eaux)",
+      codeTitle: "Source code",
+      codeBody: "Fontus’s code is open source under the AGPL-3.0 licence:",
+      kitTitle: "Press kit",
+      pitchLabel: "The pitch in 2 sentences",
+      pitch:
+        "Fontus shows tap water quality from a simple address, based on official sanitary-control analyses. Free and ad-free, it compares each measurement with French, European, Swiss, US and WHO standards, without replacing the ARS conclusion.",
+    },
     limitCurrent: "French legal limit in force: {{value}}.",
     limitSource: "Source: {{citation}}.",
     limitUpcoming:
