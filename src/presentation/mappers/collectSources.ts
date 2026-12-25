@@ -1,12 +1,11 @@
 import { fr } from "../i18n/fr";
+import { HUBEAU_URL } from "../site";
 import type { Messages } from "../i18n/messages";
 import type {
   ComparisonViewModel,
   NetworkMeasurementViewModel,
   SourceRefViewModel,
 } from "../view-models/NetworkAnalysesViewModel";
-
-const HUBEAU_URL = "https://hubeau.eaufrance.fr/";
 
 function jurisdictions(messages: Messages) {
   return [

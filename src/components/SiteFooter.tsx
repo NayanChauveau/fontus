@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  ABOUT_PATH,
   CITY_HUB_PATH,
   FAQ_PATH,
   GLOSSARY_PATH,
@@ -42,6 +43,9 @@ export function SiteFooter() {
         </Link>
         <Link href={LEAD_PATH} className="underline-offset-2 hover:underline">
           {messages.nav.lead}
+        </Link>
+        <Link href={ABOUT_PATH} className="underline-offset-2 hover:underline">
+          {messages.nav.about}
         </Link>
         <Link
           href="/mentions-legales"

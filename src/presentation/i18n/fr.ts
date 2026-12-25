@@ -232,6 +232,7 @@ export const fr = {
     nitrates: "Nitrates",
     lead: "Plomb",
     cities: "Grandes villes",
+    about: "À propos / Presse",
     support: "Soutenir",
   },
   legal: {
@@ -268,6 +269,33 @@ export const fr = {
   },
   pages: {
     cta: "Voir les analyses de votre commune",
+    about: {
+      title: "À propos de Fontus et contact presse",
+      description:
+        "Fontus en bref : qualité de l’eau du robinet d’après les analyses officielles Hub’Eau / SISE-Eaux, contact presse, méthode, code source et pitch.",
+      summaryTitle: "Fontus en 3 phrases",
+      summary1:
+        "Fontus affiche la qualité de l’eau du robinet à partir d’une adresse, d’après les analyses officielles Hub’Eau / SISE-Eaux, comparées à cinq normes : France, Union européenne, Suisse, États-Unis et OMS.",
+      summary2: "La conclusion ARS du prélèvement est reproduite, sans recalcul.",
+      summary3: "Le site est gratuit, sans publicité et sans cookie de suivi.",
+      whoTitle: "Qui est derrière Fontus ?",
+      whoBody:
+        "Fontus est un projet personnel indépendant. Fontus n’est pas un service de l’ARS ni du ministère.",
+      contactTitle: "Contact presse",
+      contactBody:
+        "Journalistes, associations : pour une question, une interview ou une donnée, écrivez à",
+      emailAt: "arobase",
+      methodTitle: "Données et méthode",
+      methodIntro:
+        "Pour comprendre d’où viennent les chiffres et comment les lire :",
+      sourceLink: "Hub’Eau, la source des analyses (SISE-Eaux)",
+      codeTitle: "Code source",
+      codeBody: "Le code de Fontus est ouvert sous licence AGPL-3.0 :",
+      kitTitle: "Kit presse",
+      pitchLabel: "Le pitch en 2 phrases",
+      pitch:
+        "Fontus affiche la qualité de l’eau du robinet à partir d’une simple adresse, d’après les analyses officielles du contrôle sanitaire. Gratuit et sans publicité, il compare chaque mesure aux normes française, européenne, suisse, américaine et de l’OMS, sans remplacer la conclusion de l’ARS.",
+    },
     limitCurrent: "Limite légale française en vigueur : {{value}}.",
     limitSource: "Source : {{citation}}.",
     limitUpcoming:
