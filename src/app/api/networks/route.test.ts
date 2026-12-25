@@ -34,7 +34,10 @@ describe("GET /api/networks", () => {
       new Request("http://localhost/api/networks?citycode=33063"),
     );
     expect(response.status).toBe(200);
-    expect(execute).toHaveBeenCalledWith("33063", { refresh: false });
+    expect(execute).toHaveBeenCalledWith("33063", {
+      refresh: false,
+      beforeRemoteFetch: expect.any(Function),
+    });
   });
 
   it("asks the use case to refresh when requested", async () => {
@@ -44,7 +47,10 @@ describe("GET /api/networks", () => {
       new Request("http://localhost/api/networks?citycode=33063&refresh=1"),
     );
     expect(response.status).toBe(200);
-    expect(execute).toHaveBeenCalledWith("33063", { refresh: true });
+    expect(execute).toHaveBeenCalledWith("33063", {
+      refresh: true,
+      beforeRemoteFetch: expect.any(Function),
+    });
   });
 
   it("maps application errors to 503", async () => {
@@ -64,5 +70,32 @@ describe("GET /api/networks", () => {
     );
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "UNEXPECTED" });
+  });
+
+  it("counts only the requests that go to Hub’Eau", async () => {
+    const { GET } = await import("./route");
+    const request = () =>
+      new Request("http://localhost/api/networks?citycode=33063", {
+        headers: { "x-real-ip": "203.0.113.7" },
+      });
+
+    execute.mockResolvedValueOnce({ source: "cache", networks: [] });
+    expect((await GET(request())).status).toBe(200);
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+
+    execute.mockImplementation(
+      async (
+        _citycode: string,
+        options: { beforeRemoteFetch: () => Promise<void> },
+      ) => {
+        await options.beforeRemoteFetch();
+        return { source: "remote", networks: [] };
+      },
+    );
+    expect((await GET(request())).status).toBe(200);
+    expect(consumeRateLimit).toHaveBeenCalledTimes(1);
+
+    consumeRateLimit.mockResolvedValueOnce(false);
+    expect((await GET(request())).status).toBe(429);
   });
 });

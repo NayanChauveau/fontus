@@ -463,6 +463,157 @@ describe("GetNetworkAnalyses", () => {
     expect(pages).toBe(1);
   });
 
+  it("calls the quota only when the request goes to Hub’Eau", async () => {
+    let quota = 0;
+    const beforeRemoteFetch = async () => {
+      quota += 1;
+    };
+    const cachedAt = (fetchedAt: string) => ({
+      async read() {
+        return {
+          networkCode: PAULIN,
+          samples: [latest],
+          fetchedAt: new Date(fetchedAt),
+          windowFrom: "2025-09-02",
+        };
+      },
+      async write() {},
+    });
+    const noFetch = trackingGateway(() => {
+      throw new Error("Hub’Eau must not be called");
+    });
+
+    const fresh = new GetNetworkAnalyses(
+      noFetch,
+      cachedAt("2026-09-01T00:00:00.000Z"),
+      () => NOW,
+    );
+    await fresh.execute(PAULIN, { beforeRemoteFetch });
+    await fresh.execute(PAULIN, { refresh: true, beforeRemoteFetch });
+    const stale = new GetNetworkAnalyses(
+      noFetch,
+      cachedAt("2020-01-01T00:00:00.000Z"),
+      () => NOW,
+    );
+    await stale.execute(PAULIN, { beforeRemoteFetch });
+    expect(quota).toBe(0);
+
+    let pages = 0;
+    const remote = new GetNetworkAnalyses(
+      {
+        async count() {
+          return 1;
+        },
+        async listPage() {
+          pages += 1;
+          return { count: 1, next: null, samples: [latest] };
+        },
+      },
+      memoryCache(),
+      () => NOW,
+    );
+    expect((await remote.execute(PAULIN, { beforeRemoteFetch })).source).toBe(
+      "remote",
+    );
+    expect(quota).toBe(1);
+    expect(pages).toBe(1);
+  });
+
+  it("fetches nothing when the quota refuses the request", async () => {
+    let fetched = false;
+    const useCase = new GetNetworkAnalyses(
+      trackingGateway(() => {
+        fetched = true;
+      }),
+      memoryCache(),
+      () => NOW,
+    );
+    const refused = new Error("RATE_LIMITED");
+
+    await expect(
+      useCase.execute(PAULIN, {
+        async beforeRemoteFetch() {
+          throw refused;
+        },
+      }),
+    ).rejects.toBe(refused);
+    expect(fetched).toBe(false);
+  });
+
+  it("does not count a request that joins a crawl already running", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let crawling: () => void = () => {};
+    const started = new Promise<void>((resolve) => {
+      crawling = resolve;
+    });
+    let pages = 0;
+    const useCase = new GetNetworkAnalyses(
+      {
+        async count() {
+          return 1;
+        },
+        async listPage() {
+          pages += 1;
+          crawling();
+          await gate;
+          return { count: 1, next: null, samples: [latest] };
+        },
+      },
+      memoryCache(),
+      () => NOW,
+    );
+    let quota = 0;
+    const beforeRemoteFetch = async () => {
+      quota += 1;
+    };
+
+    const first = useCase.execute(PAULIN, { beforeRemoteFetch });
+    await started;
+    const second = useCase.execute(PAULIN, { beforeRemoteFetch });
+    release();
+
+    expect((await second).latestSample?.code).toBe(latest.code);
+    expect((await first).latestSample?.code).toBe(latest.code);
+    expect(quota).toBe(1);
+    expect(pages).toBe(1);
+  });
+
+  it("joins a crawl that started while its quota was being checked", async () => {
+    let pages = 0;
+    const useCase = new GetNetworkAnalyses(
+      {
+        async count() {
+          return 1;
+        },
+        async listPage() {
+          pages += 1;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+          return { count: 1, next: null, samples: [latest] };
+        },
+      },
+      memoryCache(),
+      () => NOW,
+    );
+    let quota = 0;
+    const beforeRemoteFetch = async () => {
+      quota += 1;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+
+    const [first, second] = await Promise.all([
+      useCase.execute(PAULIN, { beforeRemoteFetch }),
+      useCase.execute(PAULIN, { beforeRemoteFetch }),
+    ]);
+
+    expect(first.latestSample?.code).toBe(latest.code);
+    expect(second.latestSample?.code).toBe(latest.code);
+    expect(quota).toBe(2);
+    expect(pages).toBe(1);
+  });
+
   it("keeps a shorter window when a longer count fails", async () => {
     const pages: string[] = [];
     const useCase = new GetNetworkAnalyses(

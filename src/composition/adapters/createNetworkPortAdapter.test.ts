@@ -43,4 +43,17 @@ describe("createNetworkPortAdapter", () => {
       ApplicationError,
     );
   });
+
+  it("lets an application error such as RATE_LIMITED through unchanged", async () => {
+    const limited = new ApplicationError("RATE_LIMITED");
+    const adapter = createNetworkPortAdapter({
+      listNetworksForCommune: {
+        async execute() {
+          throw limited;
+        },
+      } as never,
+    });
+
+    await expect(adapter.listByCitycode("33063")).rejects.toBe(limited);
+  });
 });

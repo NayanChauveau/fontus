@@ -2,6 +2,8 @@ import type { ListDistributionNetworksResultDto } from "../dtos/DistributionNetw
 
 export type NetworkLookupOptions = {
   refresh?: boolean;
+  /** The caller's quota, awaited only when the lookup goes to Hub’Eau. */
+  beforeRemoteFetch?: () => Promise<void>;
 };
 
 export type NetworkPort = {

@@ -6,6 +6,8 @@ import type {
 
 export type AnalysesLookupOptions = {
   refresh?: boolean;
+  /** The caller's quota, awaited only when the lookup goes to Hub’Eau. */
+  beforeRemoteFetch?: () => Promise<void>;
 };
 
 export type AnalysesPort = {
