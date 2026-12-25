@@ -1,5 +1,8 @@
 import type { NetworkWaterQualityDto } from "@/application/dtos/NetworkWaterQualityDto";
-import { ApplicationError } from "@/application/errors/ApplicationError";
+import {
+  ApplicationError,
+  isApplicationError,
+} from "@/application/errors/ApplicationError";
 import type { AnalysesPort } from "@/application/ports/AnalysesPort";
 import type { AnalysesModuleFacade } from "@/modules/analyses";
 import { buildParameterHistories } from "../buildParameterHistories";
@@ -31,6 +34,10 @@ export function createAnalysesPortAdapter(
           parameterHistories: [],
         } satisfies NetworkWaterQualityDto;
       } catch (error) {
+        // RATE_LIMITED from beforeRemoteFetch must stay a 429, not a 503.
+        if (isApplicationError(error)) {
+          throw error;
+        }
         throw new ApplicationError("ANALYSES_UNAVAILABLE", error);
       }
     },

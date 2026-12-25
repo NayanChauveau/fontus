@@ -19,13 +19,16 @@ export async function GET(
   }
 
   try {
-    await enforceRateLimit(_request, "quality");
     const refresh =
       new URL(_request.url).searchParams.get("refresh") === "1";
+    // Only a request that goes to Hub’Eau counts: answers from the cache are free.
     const dto =
       await ensureApplication().getNetworkWaterQualityUseCase.execute(
         networkCode,
-        { refresh },
+        {
+          refresh,
+          beforeRemoteFetch: () => enforceRateLimit(_request, "quality"),
+        },
       );
     return Response.json(toPublicQualityDto(dto));
   } catch (error) {

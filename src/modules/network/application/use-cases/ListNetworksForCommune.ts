@@ -9,6 +9,12 @@ import type { NetworkCachePort } from "../ports/NetworkCachePort";
 
 export type ListNetworksForCommuneOptions = {
   refresh?: boolean;
+  /**
+   * Awaited once, before this request's first Hub’Eau call (no usable cache
+   * for the current or previous year): the caller's quota. If it throws,
+   * nothing is fetched. A response from the cache never calls it.
+   */
+  beforeRemoteFetch?: () => Promise<void>;
 };
 
 export type ListNetworksForCommuneResult = {
@@ -49,7 +55,16 @@ export class ListNetworksForCommune {
       return this.requireNetworks(cachedCurrent.links, "cache");
     }
 
+    let admitted = false;
+    const admit = async () => {
+      if (!admitted) {
+        admitted = true;
+        await options.beforeRemoteFetch?.();
+      }
+    };
+
     if (!cachedCurrent) {
+      await admit();
       const remoteCurrent = await this.gateway.listByCommune(communeCode, year);
       await this.persist(communeCode, year, remoteCurrent, now);
       if (remoteCurrent.length > 0) {
@@ -64,6 +79,7 @@ export class ListNetworksForCommune {
     }
 
     if (!cachedPrevious) {
+      await admit();
       const remotePrevious = await this.gateway.listByCommune(
         communeCode,
         previousYear,

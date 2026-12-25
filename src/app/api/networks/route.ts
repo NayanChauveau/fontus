@@ -13,13 +13,16 @@ export async function GET(request: Request) {
   }
 
   try {
-    await enforceRateLimit(request, "networks");
     const refresh =
       new URL(request.url).searchParams.get("refresh") === "1";
+    // Only a request that goes to Hub’Eau counts: answers from the cache are free.
     const dto =
       await ensureApplication().listDistributionNetworksUseCase.execute(
         citycode,
-        { refresh },
+        {
+          refresh,
+          beforeRemoteFetch: () => enforceRateLimit(request, "networks"),
+        },
       );
     return Response.json(dto);
   } catch (error) {

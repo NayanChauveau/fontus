@@ -1,5 +1,8 @@
 import type { ListDistributionNetworksResultDto } from "@/application/dtos/DistributionNetworkDto";
-import { ApplicationError } from "@/application/errors/ApplicationError";
+import {
+  ApplicationError,
+  isApplicationError,
+} from "@/application/errors/ApplicationError";
 import type { NetworkPort } from "@/application/ports/NetworkPort";
 import type { NetworkModuleFacade } from "@/modules/network";
 
@@ -26,6 +29,10 @@ export function createNetworkPortAdapter(
         };
         return dto;
       } catch (error) {
+        // RATE_LIMITED from beforeRemoteFetch must stay a 429, not a 503.
+        if (isApplicationError(error)) {
+          throw error;
+        }
         throw new ApplicationError("NETWORKS_UNAVAILABLE", error);
       }
     },

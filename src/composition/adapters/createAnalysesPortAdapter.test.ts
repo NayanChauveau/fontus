@@ -100,4 +100,17 @@ describe("createAnalysesPortAdapter", () => {
     } as never);
     expect(adapter.summarizeHistories([])).toEqual([]);
   });
+
+  it("lets an application error such as RATE_LIMITED through unchanged", async () => {
+    const limited = new ApplicationError("RATE_LIMITED");
+    const adapter = createAnalysesPortAdapter({
+      getNetworkAnalyses: {
+        async execute() {
+          throw limited;
+        },
+      } as never,
+    });
+
+    await expect(adapter.getByNetworkCode("033001214")).rejects.toBe(limited);
+  });
 });

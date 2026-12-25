@@ -34,6 +34,13 @@ export type AnalysesErrorReporter = {
 
 export type GetNetworkAnalysesOptions = {
   refresh?: boolean;
+  /**
+   * Awaited once, just before this request makes Hub’Eau work (no usable
+   * cache): the caller's quota. If it throws, nothing is fetched and the error
+   * reaches the caller. A response from the cache, or one joining a fetch
+   * already running, never calls it.
+   */
+  beforeRemoteFetch?: () => Promise<void>;
 };
 
 export type GetNetworkAnalysesResult = {
@@ -73,20 +80,32 @@ export class GetNetworkAnalyses {
       return running;
     }
 
-    const pending = this.load(networkCode).finally(() => {
-      this.inflight.delete(networkCode);
-    });
-    this.inflight.set(networkCode, pending);
-    return pending;
-  }
-
-  private async load(networkCode: string): Promise<GetNetworkAnalysesResult> {
     const now = this.now();
     const cached = await this.readCached(networkCode);
     if (cached && isFreshAnalysisSync(cached.fetchedAt, now)) {
       return this.serveCached(networkCode, cached);
     }
 
+    // Outside the shared promise: a caller over its quota fails alone, and
+    // requests joining a fetch already running do not wait on its quota.
+    await options.beforeRemoteFetch?.();
+
+    const started = this.inflight.get(networkCode);
+    if (started) {
+      return started;
+    }
+
+    const pending = this.load(networkCode, now).finally(() => {
+      this.inflight.delete(networkCode);
+    });
+    this.inflight.set(networkCode, pending);
+    return pending;
+  }
+
+  private async load(
+    networkCode: string,
+    now: Date,
+  ): Promise<GetNetworkAnalysesResult> {
     const window = await this.resolveWindow(networkCode, now);
     if (window.count > HUBEAU_ROW_HARD_CAP) {
       const imported = await this.tryImport(networkCode, window.dateMin);

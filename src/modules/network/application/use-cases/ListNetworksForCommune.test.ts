@@ -211,6 +211,106 @@ describe("ListNetworksForCommune", () => {
     expect(result.confidence).toBe("ambiguous");
   });
 
+  it("calls the quota once per request that goes to Hub’Eau, never for the cache", async () => {
+    let quota = 0;
+    const beforeRemoteFetch = async () => {
+      quota += 1;
+    };
+    const { cache } = createMemoryCache([
+      {
+        citycode: "33063",
+        city: "Bordeaux",
+        year: 2026,
+        links: bordeaux,
+        fetchedAt: new Date("2020-01-01T10:00:00.000Z"),
+      },
+    ]);
+    const cached = new ListNetworksForCommune(
+      {
+        async listByCommune() {
+          throw new Error("Hub’Eau must not be called");
+        },
+      },
+      cache,
+      now,
+    );
+    expect((await cached.execute("33063", { beforeRemoteFetch })).source).toBe(
+      "cache",
+    );
+    expect(quota).toBe(0);
+
+    let gatewayCalls = 0;
+    const remote = new ListNetworksForCommune(
+      {
+        async listByCommune(_citycode, year) {
+          gatewayCalls += 1;
+          return year === 2025 ? bordeaux.map((link) => ({ ...link, year: 2025 })) : [];
+        },
+      },
+      createMemoryCache().cache,
+      now,
+    );
+    expect((await remote.execute("33063", { beforeRemoteFetch })).source).toBe(
+      "remote",
+    );
+    expect(gatewayCalls).toBe(2);
+    expect(quota).toBe(1);
+  });
+
+  it("calls the quota before the previous year when only the current year is cached empty", async () => {
+    let quota = 0;
+    const { cache } = createMemoryCache([
+      {
+        citycode: "33063",
+        city: "",
+        year: 2026,
+        links: [],
+        fetchedAt: new Date("2026-09-02T09:00:00.000Z"),
+      },
+    ]);
+    const useCase = new ListNetworksForCommune(
+      {
+        async listByCommune(_citycode, year) {
+          return year === 2025 ? bordeaux.map((link) => ({ ...link, year: 2025 })) : [];
+        },
+      },
+      cache,
+      now,
+    );
+
+    const result = await useCase.execute("33063", {
+      async beforeRemoteFetch() {
+        quota += 1;
+      },
+    });
+    expect(result.commune.year).toBe(2025);
+    expect(quota).toBe(1);
+  });
+
+  it("fetches nothing when the quota refuses the request", async () => {
+    let gatewayCalls = 0;
+    const useCase = new ListNetworksForCommune(
+      {
+        async listByCommune() {
+          gatewayCalls += 1;
+          return bordeaux;
+        },
+      },
+      createMemoryCache().cache,
+      now,
+    );
+    const refused = new Error("RATE_LIMITED");
+
+    await expect(
+      useCase.execute("33063", {
+        async beforeRemoteFetch() {
+          throw refused;
+        },
+      }),
+    ).rejects.toBe(refused);
+    expect(gatewayCalls).toBe(0);
+  });
+
   it("falls back to the previous year when the current year is empty", async () => {
     const { cache, store } = createMemoryCache();
     const useCase = new ListNetworksForCommune(
