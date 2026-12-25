@@ -46,3 +46,9 @@ Architecture : [`docs/architecture.md`](docs/architecture.md).
 En production : voir [`deploy/README.md`](deploy/README.md) (Traefik + Compose, même recette que jojo_portfolio). Le conteneur `web` applique `supabase/migrations/` au démarrage. Data API Supabase éteinte (ou RLS deny-all). SSL Postgres sauf loopback / nom Docker (`postgres`) ; `DATABASE_SSL=0` dans Compose.
 
 Les erreurs passent par `ObservabilityPort` (stderr JSON en prod, Sentry si `SENTRY_DSN`). Les logs de conteneurs peuvent aller à Datadog si l’agent du VPS tourne.
+
+## Licence
+
+Code : [GNU AGPL v3.0 ou ultérieure](LICENSE) (`AGPL-3.0-or-later`). Copyright (C) 2026 Nayan Chauveau, voir [`NOTICE`](NOTICE). Une version modifiée mise en ligne pour d’autres doit publier son code source sous la même licence.
+
+Données : les résultats du contrôle sanitaire de l’eau (SISE-Eaux, ministère chargé de la Santé) ne sont pas couverts par l’AGPL. Ils sont publiés sur [data.gouv.fr](https://www.data.gouv.fr/datasets/resultats-du-controle-sanitaire-de-leau-distribuee-commune-par-commune) et servis par l’[API Hub’Eau « Qualité de l’eau potable »](https://hubeau.eaufrance.fr/page/api-qualite-eau-potable) sous [Licence Ouverte / Open Licence 2.0 (Etalab)](https://www.etalab.gouv.fr/licence-ouverte-open-licence), qui demande de citer la source ([conditions générales Hub’Eau](https://hubeau.eaufrance.fr/page/conditions-generales), § 5.1.3).
