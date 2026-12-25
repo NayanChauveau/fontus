@@ -4,13 +4,14 @@ import {
 } from "../citycode";
 import type { ListDistributionNetworksResultDto } from "../dtos/DistributionNetworkDto";
 import type { ApplicationPorts } from "../ports/ApplicationPorts";
+import type { NetworkLookupOptions } from "../ports/NetworkPort";
 
 export class ListDistributionNetworksUseCase {
   constructor(private readonly ports: ApplicationPorts) {}
 
   async execute(
     citycode: string,
-    options?: { refresh?: boolean },
+    options?: NetworkLookupOptions,
   ): Promise<ListDistributionNetworksResultDto> {
     if (!isInseeCitycode(citycode)) {
       return {

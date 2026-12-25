@@ -1,13 +1,14 @@
 import type { NetworkWaterQualityDto } from "../dtos/NetworkWaterQualityDto";
 import { isNetworkCode, normalizeNetworkCode } from "../networkCode";
 import type { ApplicationPorts } from "../ports/ApplicationPorts";
+import type { AnalysesLookupOptions } from "../ports/AnalysesPort";
 
 export class GetNetworkWaterQualityUseCase {
   constructor(private readonly ports: ApplicationPorts) {}
 
   async execute(
     networkCode: string,
-    options?: { refresh?: boolean },
+    options?: AnalysesLookupOptions,
   ): Promise<NetworkWaterQualityDto> {
     if (!isNetworkCode(networkCode)) {
       return {
