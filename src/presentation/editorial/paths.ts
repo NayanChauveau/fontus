@@ -5,6 +5,7 @@ export const PFAS_PATH = "/parametres/pfas";
 export const NITRATES_PATH = "/parametres/nitrates";
 export const LEAD_PATH = "/parametres/plomb";
 export const CITY_HUB_PATH = "/eau-robinet";
+export const ABOUT_PATH = "/a-propos";
 
 export function cityPagePath(slug: string): string {
   return `${CITY_HUB_PATH}/${slug}`;
@@ -21,4 +22,5 @@ export const EDITORIAL_PATHS = [
   PFAS_PATH,
   NITRATES_PATH,
   LEAD_PATH,
+  ABOUT_PATH,
 ] as const;

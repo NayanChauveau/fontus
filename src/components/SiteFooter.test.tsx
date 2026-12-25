@@ -29,6 +29,9 @@ describe("SiteFooter", () => {
       screen.getByRole("link", { name: "PFAS" }).getAttribute("href"),
     ).toBe("/parametres/pfas");
     expect(
+      screen.getByRole("link", { name: "À propos / Presse" }).getAttribute("href"),
+    ).toBe("/a-propos");
+    expect(
       screen.getByRole("link", { name: "Soutenir" }).getAttribute("href"),
     ).toBe("https://buymeacoffee.com/nayanchauvg");
   });
