@@ -629,4 +629,238 @@ describe("ListNetworksForCommune", () => {
       "NO_DISTRIBUTION_NETWORK",
     );
   });
+
+  describe("January rollover", () => {
+    // 4 January 2027: Hub’Eau has no 2027 list yet, and the 2026 list was cached in November.
+    const january = () => new Date("2027-01-04T10:00:00.000Z");
+    const bordeaux2026 = bordeaux.map((link) => ({ ...link, year: 2026 }));
+    const staleLastYear: CachedCommuneNetworks = {
+      citycode: "33063",
+      city: "Bordeaux",
+      year: 2026,
+      links: bordeaux2026,
+      fetchedAt: new Date("2026-11-20T10:00:00.000Z"),
+    };
+    const expiredEmptyThisYear: CachedCommuneNetworks = {
+      citycode: "33063",
+      city: "",
+      year: 2027,
+      links: [],
+      fetchedAt: new Date("2027-01-02T10:00:00.000Z"),
+    };
+    const hubeauDown = () => ({
+      calls: 0,
+      async listByCommune(): Promise<RawUdiLink[]> {
+        this.calls += 1;
+        throw new Error("HUBEAU_REQUEST_FAILED");
+      },
+    });
+
+    it("serves last year's stale list from the cache before going to Hub’Eau", async () => {
+      const gateway = hubeauDown();
+      const { cache } = createMemoryCache([staleLastYear, expiredEmptyThisYear]);
+      const useCase = new ListNetworksForCommune(gateway, cache, january);
+
+      const result = await useCase.execute("33063");
+
+      expect(gateway.calls).toBe(0);
+      expect(result.source).toBe("cache");
+      expect(result.stale).toBe(true);
+      expect(result.commune.year).toBe(2026);
+      expect(result.confidence).toBe("ambiguous");
+      expect(result.commune.networks).toHaveLength(2);
+    });
+
+    it("gives the server render last year's list when this year was never fetched", async () => {
+      const gateway = hubeauDown();
+      const { cache } = createMemoryCache([staleLastYear]);
+      const useCase = new ListNetworksForCommune(gateway, cache, january);
+      const cacheOnly = new Error("CACHE_ONLY");
+
+      const result = await useCase.execute("33063", {
+        beforeRemoteFetch: () => Promise.reject(cacheOnly),
+      });
+
+      expect(gateway.calls).toBe(0);
+      expect(result.commune.year).toBe(2026);
+      expect(result.stale).toBe(true);
+    });
+
+    it("falls back to last year's list when the refresh finds Hub’Eau down", async () => {
+      const gateway = hubeauDown();
+      const { cache } = createMemoryCache([staleLastYear, expiredEmptyThisYear]);
+      const useCase = new ListNetworksForCommune(gateway, cache, january);
+
+      const result = await useCase.execute("33063", { refresh: true });
+
+      expect(gateway.calls).toBe(1);
+      expect(result.source).toBe("cache");
+      expect(result.stale).toBe(true);
+      expect(result.commune.year).toBe(2026);
+    });
+
+    it("falls back to a cached list when the quota refuses a refresh", async () => {
+      const gateway = hubeauDown();
+      const { cache } = createMemoryCache([staleLastYear]);
+      const useCase = new ListNetworksForCommune(gateway, cache, january);
+
+      const result = await useCase.execute("33063", {
+        refresh: true,
+        beforeRemoteFetch: () => Promise.reject(new Error("RATE_LIMITED")),
+      });
+
+      expect(gateway.calls).toBe(0);
+      expect(result.commune.year).toBe(2026);
+      expect(result.stale).toBe(true);
+    });
+
+    it("still fails with Hub’Eau's error when nothing is cached", async () => {
+      const gateway = hubeauDown();
+      const useCase = new ListNetworksForCommune(
+        gateway,
+        createMemoryCache().cache,
+        january,
+      );
+
+      await expect(useCase.execute("33063")).rejects.toThrow("HUBEAU_REQUEST_FAILED");
+    });
+
+    it("serves last year's list as settled once this year is known empty and last year is fresh", async () => {
+      const gateway = hubeauDown();
+      const { cache } = createMemoryCache([
+        { ...staleLastYear, fetchedAt: new Date("2027-01-02T10:00:00.000Z") },
+        { ...expiredEmptyThisYear, fetchedAt: new Date("2027-01-04T09:00:00.000Z") },
+      ]);
+      const useCase = new ListNetworksForCommune(gateway, cache, january);
+
+      const result = await useCase.execute("33063");
+
+      expect(gateway.calls).toBe(0);
+      expect(result.stale).toBe(false);
+      expect(result.commune.year).toBe(2026);
+    });
+  });
+
+  it("prefers this year's stale list to last year's when a refresh finds Hub’Eau down", async () => {
+    const { cache } = createMemoryCache([
+      {
+        citycode: "33063",
+        city: "Bordeaux",
+        year: 2025,
+        links: bordeaux.map((link) => ({ ...link, year: 2025 })),
+        fetchedAt: new Date("2025-11-01T10:00:00.000Z"),
+      },
+      {
+        citycode: "33063",
+        city: "Bordeaux",
+        year: 2026,
+        links: bordeaux,
+        fetchedAt: new Date("2026-08-01T10:00:00.000Z"),
+      },
+    ]);
+    const useCase = new ListNetworksForCommune(
+      {
+        async listByCommune() {
+          throw new Error("HUBEAU_REQUEST_FAILED");
+        },
+      },
+      cache,
+      now,
+    );
+
+    const result = await useCase.execute("33063", { refresh: true });
+
+    expect(result.commune.year).toBe(2026);
+    expect(result.source).toBe("cache");
+    expect(result.stale).toBe(true);
+  });
+
+  describe("coalescing", () => {
+    it("shares one Hub’Eau lookup between concurrent requests for the same commune", async () => {
+      let calls = 0;
+      let release: (links: RawUdiLink[]) => void = () => {};
+      const gateway = {
+        listByCommune() {
+          calls += 1;
+          return new Promise<RawUdiLink[]>((resolve) => {
+            release = resolve;
+          });
+        },
+      };
+      let quota = 0;
+      const beforeRemoteFetch = async () => {
+        quota += 1;
+      };
+      const useCase = new ListNetworksForCommune(gateway, createMemoryCache().cache, now);
+
+      const first = useCase.execute("33063", { beforeRemoteFetch });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      // Arriving while the first lookup runs: they join it, without spending their quota.
+      const second = useCase.execute("33063", { beforeRemoteFetch });
+      const third = useCase.execute("33063", { refresh: true, beforeRemoteFetch });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      release(bordeaux);
+
+      const results = await Promise.all([first, second, third]);
+      expect(calls).toBe(1);
+      expect(quota).toBe(1);
+      expect(results.map((result) => result.commune.networks.length)).toEqual([2, 2, 2]);
+    });
+
+    it("still shares the lookup between requests that arrive in the same instant", async () => {
+      let calls = 0;
+      const useCase = new ListNetworksForCommune(
+        {
+          async listByCommune() {
+            calls += 1;
+            return bordeaux;
+          },
+        },
+        createMemoryCache().cache,
+        now,
+      );
+
+      // Each pays its own quota (it reached it before any lookup started) but Hub’Eau is asked once.
+      await Promise.all([useCase.execute("33063"), useCase.execute("33063")]);
+      expect(calls).toBe(1);
+    });
+
+    it("looks Hub’Eau up again once the shared lookup has settled", async () => {
+      let calls = 0;
+      const useCase = new ListNetworksForCommune(
+        {
+          async listByCommune() {
+            calls += 1;
+            if (calls === 1) {
+              throw new Error("HUBEAU_REQUEST_FAILED");
+            }
+            return bordeaux;
+          },
+        },
+        createMemoryCache().cache,
+        now,
+      );
+
+      await expect(useCase.execute("33063")).rejects.toThrow("HUBEAU_REQUEST_FAILED");
+      expect((await useCase.execute("33063")).source).toBe("remote");
+      expect(calls).toBe(2);
+    });
+
+    it("keeps lookups for different communes apart", async () => {
+      const requested: string[] = [];
+      const useCase = new ListNetworksForCommune(
+        {
+          async listByCommune(citycode) {
+            requested.push(citycode);
+            return citycode === "33009" ? arbanats : bordeaux;
+          },
+        },
+        createMemoryCache().cache,
+        now,
+      );
+
+      await Promise.all([useCase.execute("33063"), useCase.execute("33009")]);
+      expect(requested.sort()).toEqual(["33009", "33063"]);
+    });
+  });
 });

@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setStoredLocale } from "@/presentation/i18n/locale";
 import { createTestQueryClient, renderWithQuery } from "@/test/renderWithQuery";
@@ -628,6 +628,41 @@ describe("NetworkAnalyses", () => {
     });
     expect(screen.getByText("Limites bactériologiques : non conformes")).toBeTruthy();
     expect(screen.getByText(/Aucune analyse/)).toBeTruthy();
+  });
+
+  it("says Hub’Eau is busy and retries on request", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ error: "HUBEAU_BUSY" }, { status: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          networkCode: "033001214",
+          windowFrom: "2025-09-02",
+          source: "remote",
+          latestSample: null,
+          latestMeasurements: [],
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<NetworkAnalyses networkCode="033001299" />);
+    await waitFor(() => {
+      expect(screen.getByText(/Hub’Eau.*saturé ou indisponible/)).toBeTruthy();
+    });
+    expect(screen.queryByText(/Impossible de charger/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    await waitFor(() => {
+      expect(screen.getByText(/Aucune analyse/)).toBeTruthy();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers to retry after an ordinary failure too", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "nope" }, { status: 503 })));
+    render(<NetworkAnalyses networkCode="033001298" />);
+    await waitFor(() => {
+      expect(screen.getByText(/Impossible de charger/)).toBeTruthy();
+    });
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
   });
 
   it("ignores abort errors", async () => {
