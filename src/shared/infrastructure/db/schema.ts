@@ -1,6 +1,7 @@
 import {
   boolean,
   date,
+  foreignKey,
   integer,
   pgTable,
   primaryKey,
@@ -45,18 +46,27 @@ export const syncJobs = pgTable("sync_jobs", {
   status: text("status").notNull(),
 });
 
-export const samples = pgTable("samples", {
-  code: text("code").primaryKey(),
-  udiCode: text("udi_code")
-    .notNull()
-    .references(() => udis.code),
-  sampledAt: timestamp("sampled_at", { withTimezone: true }).notNull(),
-  conclusion: text("conclusion"),
-  conformiteLimitesBact: text("conformite_limites_bact"),
-  conformiteLimitesPc: text("conformite_limites_pc"),
-  communeInsee: text("commune_insee"),
-  source: text("source").notNull(),
-});
+/**
+ * One Hub’Eau sample can belong to several networks: each network holds its own copy, keyed by
+ * (udi_code, code), so caching one network never touches another's
+ * (supabase/migrations/20261226120000_samples_per_network.sql).
+ */
+export const samples = pgTable(
+  "samples",
+  {
+    code: text("code").notNull(),
+    udiCode: text("udi_code")
+      .notNull()
+      .references(() => udis.code),
+    sampledAt: timestamp("sampled_at", { withTimezone: true }).notNull(),
+    conclusion: text("conclusion"),
+    conformiteLimitesBact: text("conformite_limites_bact"),
+    conformiteLimitesPc: text("conformite_limites_pc"),
+    communeInsee: text("commune_insee"),
+    source: text("source").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.udiCode, table.code] })],
+);
 
 export const parameters = pgTable("parameters", {
   id: text("id").primaryKey(),
@@ -84,9 +94,8 @@ export const parameterAliases = pgTable(
 export const measurements = pgTable(
   "measurements",
   {
-    sampleCode: text("sample_code")
-      .notNull()
-      .references(() => samples.code),
+    udiCode: text("udi_code").notNull(),
+    sampleCode: text("sample_code").notNull(),
     parameterCode: text("parameter_code").notNull(),
     parameterLabel: text("parameter_label").notNull(),
     rawText: text("raw_text").notNull(),
@@ -95,7 +104,13 @@ export const measurements = pgTable(
     unit: text("unit"),
   },
   (table) => [
-    primaryKey({ columns: [table.sampleCode, table.parameterCode] }),
+    primaryKey({
+      columns: [table.udiCode, table.sampleCode, table.parameterCode],
+    }),
+    foreignKey({
+      columns: [table.udiCode, table.sampleCode],
+      foreignColumns: [samples.udiCode, samples.code],
+    }).onDelete("cascade"),
   ],
 );
 

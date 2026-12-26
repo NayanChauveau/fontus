@@ -1,8 +1,9 @@
+import { PgDialect } from "drizzle-orm/pg-core";
+import { getTableName, type SQL, type Table } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createFakeDb } from "@/test/fakeDb";
 import {
   createDrizzleAnalysesCache,
-  sampleCodesToReplace,
   udiAdvisoryLockKey,
   udiSyncScope,
   uniqueAnalysisSamples,
@@ -30,7 +31,7 @@ const sample = {
 };
 
 describe("createDrizzleAnalysesCache", () => {
-  it("dedupes samples and replaces codes already stored on another udi", () => {
+  it("dedupes samples by code within one snapshot", () => {
     const duplicate = {
       ...sample,
       measurements: [
@@ -44,11 +45,90 @@ describe("createDrizzleAnalysesCache", () => {
       "1339",
       "1340",
     ]);
-    expect(sampleCodesToReplace(["s1", "s2"], ["old", "s1"])).toEqual([
-      "s1",
-      "s2",
-      "old",
-    ]);
+  });
+
+  it("scopes every delete of a write to the network it caches", async () => {
+    // One Hub’Eau sample can belong to several networks: caching network B must not delete the
+    // copy network A holds (a delete by sample code alone did, see the Postgres test).
+    const db = createFakeDb({ selectResults: [[]] });
+    const deletes: Array<{ sql: string; params: unknown[] }> = [];
+    const dialect = new PgDialect();
+    db.delete = () => ({
+      where: async (condition?: unknown) => {
+        deletes.push(dialect.sqlToQuery(condition as SQL));
+        return undefined;
+      },
+    });
+    const cache = createDrizzleAnalysesCache(db as never);
+    await cache.write({
+      networkCode: "033001214",
+      samples: [sample],
+      fetchedAt: new Date(),
+      windowFrom: "2025-09-02",
+    });
+
+    expect(deletes).toHaveLength(2);
+    for (const query of deletes) {
+      expect(query.sql).toMatch(/^"(measurements|samples)"\."udi_code" = \$1$/);
+      expect(query.params).toEqual(["033001214"]);
+    }
+  });
+
+  it("reads an empty snapshot without reading samples, and gives it no version", async () => {
+    const fetchedAt = new Date("2026-09-01T00:00:00.000Z");
+    const cache = createDrizzleAnalysesCache(
+      createFakeDb({
+        selectResults: [
+          [{ fetchedAt, windowFrom: "2023-09-02", status: "empty" }],
+          [{ code: "must-not-be-read" }],
+        ],
+      }) as never,
+    );
+    expect(await cache.read("033001214")).toEqual({
+      networkCode: "033001214",
+      samples: [],
+      fetchedAt,
+      windowFrom: "2023-09-02",
+    });
+
+    const version = createDrizzleAnalysesCache(
+      createFakeDb({
+        selectResults: [[{ fetchedAt, windowFrom: "2023-09-02", status: "empty" }]],
+      }) as never,
+    );
+    expect(await version.readVersion("033001214")).toBeNull();
+  });
+
+  it("writes an empty snapshot only over a network without samples", async () => {
+    const inserted: string[] = [];
+    function trackingDb(existingStatus: string | null) {
+      const db = createFakeDb({
+        selectResults: [existingStatus ? [{ status: existingStatus }] : []],
+      });
+      const insert = db.insert.bind(db);
+      db.insert = ((table: unknown) => {
+        inserted.push(getTableName(table as Table));
+        return insert();
+      }) as typeof db.insert;
+      return db;
+    }
+
+    await createDrizzleAnalysesCache(trackingDb(null) as never).write({
+      networkCode: "033001214",
+      samples: [],
+      fetchedAt: new Date(),
+      windowFrom: "2023-09-02",
+    });
+    expect(inserted).toEqual(["sync_jobs"]);
+
+    inserted.length = 0;
+    await createDrizzleAnalysesCache(trackingDb("ok") as never).write({
+      networkCode: "033001214",
+      samples: [],
+      fetchedAt: new Date(),
+      windowFrom: "2023-09-02",
+    });
+    expect(inserted).toEqual([]);
   });
 
   it("builds the udi sync scope", () => {

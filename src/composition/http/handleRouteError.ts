@@ -2,6 +2,8 @@ import { isApplicationError } from "@/application/errors/ApplicationError";
 import type { ObservabilityContext } from "@/application/ports/ObservabilityPort";
 import { ensureApplication } from "@/composition/bootstrap";
 
+const DEFAULT_RETRY_AFTER_S = 30;
+
 export function handleRouteError(
   error: unknown,
   input: {
@@ -23,6 +25,17 @@ export function handleRouteError(
     });
     if (error.code === "RATE_LIMITED") {
       return Response.json({ error: error.code }, { status: 429 });
+    }
+    if (error.code === "HUBEAU_BUSY") {
+      return Response.json(
+        { error: error.code },
+        {
+          status: 503,
+          headers: {
+            "Retry-After": String(error.retryAfterSeconds ?? DEFAULT_RETRY_AFTER_S),
+          },
+        },
+      );
     }
     if (error.code === "UNEXPECTED") {
       return Response.json({ error: error.code }, { status: 500 });

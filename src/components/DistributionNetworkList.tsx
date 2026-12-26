@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ListDistributionNetworksResultDto } from "@/application/dtos/DistributionNetworkDto";
-import { fetchJson } from "@/components/fetchJson";
+import { fetchJson, isHubeauBusy } from "@/components/fetchJson";
 import { LoadingStatus } from "@/components/LoadingStatus";
 import { NetworkAnalyses } from "@/components/NetworkAnalyses";
 import { mapDistributionNetworksDto } from "@/presentation/mappers/mapDistributionNetworksDto";
@@ -155,7 +155,9 @@ export function DistributionNetworkList({
         {status === "unavailable" && (
           <div className="mt-3 flex flex-col items-start gap-2">
             <p className="text-sm text-red-700 dark:text-red-400">
-              {messages.networks.unavailable}
+              {isHubeauBusy(query.error)
+                ? messages.errors.hubeauBusy
+                : messages.networks.unavailable}
             </p>
             <button
               type="button"
