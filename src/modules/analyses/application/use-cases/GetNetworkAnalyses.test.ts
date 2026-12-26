@@ -744,8 +744,8 @@ describe("GetNetworkAnalyses", () => {
     await expect(empty.execute(PAULIN)).rejects.toThrow("down");
   });
 
-  it("does not persist an empty complete crawl", async () => {
-    let wrote = false;
+  it("caches an empty complete crawl, dated now", async () => {
+    const written: Parameters<AnalysesCachePort["write"]>[0][] = [];
     const useCase = new GetNetworkAnalyses(
       {
         async count() {
@@ -762,8 +762,8 @@ describe("GetNetworkAnalyses", () => {
         async readVersion() {
           return null;
         },
-        async write() {
-          wrote = true;
+        async write(input) {
+          written.push(input);
         },
       },
       () => NOW,
@@ -771,7 +771,126 @@ describe("GetNetworkAnalyses", () => {
 
     const result = await useCase.execute(PAULIN);
     expect(result.latestSample).toBeNull();
-    expect(wrote).toBe(false);
+    expect(written).toEqual([
+      { networkCode: PAULIN, samples: [], windowFrom: "2023-09-02", fetchedAt: NOW },
+    ]);
+    // Never kept by a browser or CDN: the empty snapshot only spares Hub’Eau for an hour.
+    expect(result.fetchedAt).toBeNull();
+  });
+
+  it("serves a cached empty snapshot for an hour, then crawls again", async () => {
+    let calls = 0;
+    const gateway = trackingGateway(() => {
+      calls += 1;
+    });
+    const emptyCache = (fetchedAt: Date): AnalysesCachePort => ({
+      async read(networkCode) {
+        return { networkCode, samples: [], fetchedAt, windowFrom: "2023-09-02" };
+      },
+      async readVersion() {
+        return null;
+      },
+      async write() {},
+    });
+
+    const fresh = new GetNetworkAnalyses(
+      gateway,
+      emptyCache(new Date(NOW.getTime() - 59 * 60 * 1000)),
+      () => NOW,
+    );
+    const served = await fresh.execute(PAULIN);
+    expect(served).toMatchObject({ source: "cache", stale: false, fetchedAt: null, latestSample: null });
+    expect(calls).toBe(0);
+
+    const expired = new GetNetworkAnalyses(
+      gateway,
+      emptyCache(new Date(NOW.getTime() - 61 * 60 * 1000)),
+      () => NOW,
+    );
+    expect((await expired.execute(PAULIN)).source).toBe("remote");
+    expect(calls).toBeGreaterThan(0);
+  });
+
+  it("retries a failed count once and keeps the longer window when the retry answers", async () => {
+    const counted: string[] = [];
+    const written: Parameters<AnalysesCachePort["write"]>[0][] = [];
+    const useCase = new GetNetworkAnalyses(
+      {
+        async count(_networkCode, dateMin) {
+          counted.push(dateMin);
+          if (dateMin === "2025-09-02" && counted.filter((d) => d === dateMin).length === 1) {
+            throw new Error("timeout");
+          }
+          return 4000;
+        },
+        async listPage() {
+          return { count: 4000, next: null, samples: [latest] };
+        },
+      },
+      {
+        async read() {
+          return null;
+        },
+        async readVersion() {
+          return null;
+        },
+        async write(input) {
+          written.push(input);
+        },
+      },
+      () => NOW,
+    );
+
+    const result = await useCase.execute(PAULIN);
+    expect(counted.filter((d) => d === "2025-09-02")).toHaveLength(2);
+    expect(result.windowFrom).toBe("2023-09-02");
+    expect(written.map((input) => input.windowFrom)).toEqual(["2023-09-02"]);
+    expect(result.fetchedAt).toBe(NOW.toISOString());
+  });
+
+  it("serves but never caches a window shortened by a count that failed twice", async () => {
+    const counted: string[] = [];
+    const written: Parameters<AnalysesCachePort["write"]>[0][] = [];
+    const events: string[] = [];
+    const useCase = new GetNetworkAnalyses(
+      {
+        async count(_networkCode, dateMin) {
+          counted.push(dateMin);
+          if (dateMin <= "2025-09-02") {
+            throw new Error("timeout");
+          }
+          return 4000;
+        },
+        async listPage() {
+          return { count: 4000, next: null, samples: [latest] };
+        },
+      },
+      {
+        async read() {
+          return null;
+        },
+        async readVersion() {
+          return null;
+        },
+        async write(input) {
+          written.push(input);
+        },
+      },
+      () => NOW,
+      {
+        report(event) {
+          events.push(event.event);
+        },
+      },
+    );
+
+    const result = await useCase.execute(PAULIN);
+    expect(counted).toEqual(["2026-03-02", "2025-09-02", "2025-09-02"]);
+    expect(result.windowFrom).toBe("2026-03-02");
+    expect(result.latestSample?.code).toBe(latest.code);
+    expect(result.fetchedAt).toBeNull();
+    expect(written).toEqual([]);
+    expect(events).toContain("hubeau_count_failed");
   });
 
   it("persists a crawl that stops at the page cap and flags it truncated", async () => {

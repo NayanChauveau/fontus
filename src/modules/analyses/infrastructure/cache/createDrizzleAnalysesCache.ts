@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb, type AppDatabase } from "@/shared/infrastructure/db/client";
 import {
   measurements,
@@ -42,12 +42,11 @@ export function uniqueAnalysisSamples(
   return [...merged.values()];
 }
 
-export function sampleCodesToReplace(
-  incomingCodes: readonly string[],
-  existingUdiCodes: readonly string[],
-): string[] {
-  return [...new Set([...incomingCodes, ...existingUdiCodes])];
-}
+/**
+ * sync_jobs status of a network whose crawl found no sample: read back as an empty snapshot,
+ * which the use case keeps for an hour only (EMPTY_ANALYSIS_CACHE_TTL_MS).
+ */
+const EMPTY_STATUS = "empty";
 
 export function udiAdvisoryLockKey(networkCode: string): number {
   let hash = 0;
@@ -86,7 +85,18 @@ export function createDrizzleAnalysesCache(
         .where(eq(syncJobs.scope, udiSyncScope(networkCode)))
         .limit(1);
 
-      if (!job || !job.windowFrom || job.status !== "ok") {
+      if (!job || !job.windowFrom) {
+        return null;
+      }
+      if (job.status === EMPTY_STATUS) {
+        return {
+          networkCode,
+          samples: [],
+          fetchedAt: job.fetchedAt,
+          windowFrom: job.windowFrom,
+        };
+      }
+      if (job.status !== "ok") {
         return null;
       }
 
@@ -99,11 +109,10 @@ export function createDrizzleAnalysesCache(
         return null;
       }
 
-      const sampleCodes = sampleRows.map((row) => row.code);
       const measurementRows = await db
         .select()
         .from(measurements)
-        .where(inArray(measurements.sampleCode, sampleCodes));
+        .where(eq(measurements.udiCode, networkCode));
 
       const bySample = new Map(
         sampleRows.map((row) => [
@@ -147,34 +156,37 @@ export function createDrizzleAnalysesCache(
 
     async write(input) {
       const snapshot = uniqueAnalysisSamples(input.samples);
-      if (snapshot.length === 0) {
-        return;
-      }
 
       await db.transaction(async (tx) => {
         await tx.execute(
           sql`select pg_advisory_xact_lock(${udiAdvisoryLockKey(input.networkCode)})`,
         );
+
+        if (snapshot.length === 0) {
+          // A network without samples is cached too, so its visits stop re-crawling Hub’Eau, but
+          // never over a snapshot that has samples: an empty answer may be a Hub’Eau glitch.
+          const [job] = await tx
+            .select({ status: syncJobs.status })
+            .from(syncJobs)
+            .where(eq(syncJobs.scope, udiSyncScope(input.networkCode)))
+            .limit(1);
+          if (job?.status === "ok") {
+            return;
+          }
+          await upsertSyncJob(tx, input, EMPTY_STATUS);
+          return;
+        }
+
         await tx
           .insert(udis)
           .values({ code: input.networkCode, name: input.networkCode })
           .onConflictDoNothing({ target: udis.code });
 
-        const existing = await tx
-          .select({ code: samples.code })
-          .from(samples)
-          .where(eq(samples.udiCode, input.networkCode));
-        const codesToReplace = sampleCodesToReplace(
-          snapshot.map((sample) => sample.code),
-          existing.map((row) => row.code),
-        );
-
-        for (const chunk of chunkItems(codesToReplace, WRITE_CHUNK_SIZE)) {
-          await tx
-            .delete(measurements)
-            .where(inArray(measurements.sampleCode, chunk));
-          await tx.delete(samples).where(inArray(samples.code, chunk));
-        }
+        // Only this network's copies: another network may hold the same sample codes.
+        await tx
+          .delete(measurements)
+          .where(eq(measurements.udiCode, input.networkCode));
+        await tx.delete(samples).where(eq(samples.udiCode, input.networkCode));
 
         const sampleRows = snapshot.map((sample) => ({
           code: sample.code,
@@ -192,6 +204,7 @@ export function createDrizzleAnalysesCache(
 
         const rows = snapshot.flatMap((sample) =>
           sample.measurements.map((measurement) => ({
+            udiCode: input.networkCode,
             sampleCode: sample.code,
             parameterCode: measurement.parameterCode,
             parameterLabel: measurement.parameterLabel,
@@ -235,25 +248,35 @@ export function createDrizzleAnalysesCache(
             });
         }
 
-        await tx
-          .insert(syncJobs)
-          .values({
-            scope: udiSyncScope(input.networkCode),
-            fetchedAt: input.fetchedAt,
-            windowFrom: input.windowFrom,
-            status: "ok",
-          })
-          .onConflictDoUpdate({
-            target: syncJobs.scope,
-            set: {
-              fetchedAt: input.fetchedAt,
-              windowFrom: input.windowFrom,
-              status: "ok",
-            },
-          });
+        await upsertSyncJob(tx, input, "ok");
       });
     },
   };
+}
+
+type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
+
+async function upsertSyncJob(
+  tx: Transaction,
+  input: { networkCode: string; fetchedAt: Date; windowFrom: string },
+  status: string,
+) {
+  await tx
+    .insert(syncJobs)
+    .values({
+      scope: udiSyncScope(input.networkCode),
+      fetchedAt: input.fetchedAt,
+      windowFrom: input.windowFrom,
+      status,
+    })
+    .onConflictDoUpdate({
+      target: syncJobs.scope,
+      set: {
+        fetchedAt: input.fetchedAt,
+        windowFrom: input.windowFrom,
+        status,
+      },
+    });
 }
 
 function chunkItems<T>(items: readonly T[], size: number): T[][] {
