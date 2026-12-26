@@ -7,6 +7,11 @@ import { SITE_NAME } from "@/presentation/site";
 // Share images are cached and fetched by crawlers without the visitor's language: French.
 const messages = fr;
 
+// Raise with every visible change of the card, and update the "share card vN" line of each image
+// route: Next.js hashes the route's own source into the og:image URL, so this is what makes
+// LinkedIn, Bluesky and browsers fetch the new image instead of their cached copy.
+export const SHARE_CARD_VERSION = 2;
+
 export const SHARE_CARD_SIZE = { width: 1200, height: 630 };
 
 const BLUE = "#0369a1";

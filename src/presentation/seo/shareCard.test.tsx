@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { cityShareCardCopy, ShareCard } from "./shareCard";
+import { cityShareCardCopy, SHARE_CARD_VERSION, ShareCard } from "./shareCard";
 
 // Red, orange and amber hues would read as an alarm or a ranking on a social card.
 const ALARM_COLOURS = /#(dc2626|ef4444|b91c1c|f87171|ea580c|f97316|d97706|f59e0b)|\bred\b|orange/i;
@@ -69,5 +70,18 @@ describe("cityShareCardCopy", () => {
       cityShareCardCopy("rennes", "035004230"),
     ]);
     expect(copy).not.toMatch(/bonne|mauvaise|sûre|dangereuse|polluée|potable/i);
+  });
+});
+
+describe("SHARE_CARD_VERSION", () => {
+  // Next.js hashes each image route's own source into the og:image URL. A change to the card
+  // alone keeps the URL, and LinkedIn, Bluesky or a browser keep showing the old image. Each
+  // route therefore names the card version, to be raised with every visible change of the card.
+  it.each([
+    "src/app/opengraph-image.tsx",
+    "src/app/eau-robinet/[slug]/opengraph-image.tsx",
+    "src/app/eau-robinet/[slug]/[udi]/opengraph-image.tsx",
+  ])("is named in %s, so the image URL changes with the card", (route) => {
+    expect(readFileSync(route, "utf8")).toContain(`share card v${SHARE_CARD_VERSION}`);
   });
 });
