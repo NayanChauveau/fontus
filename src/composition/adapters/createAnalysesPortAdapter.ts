@@ -1,3 +1,4 @@
+import { findHubeauBusy } from "@/shared/infrastructure/http/createHubeauLimiter";
 import type { NetworkWaterQualityDto } from "@/application/dtos/NetworkWaterQualityDto";
 import {
   ApplicationError,
@@ -38,6 +39,12 @@ export function createAnalysesPortAdapter(
         // RATE_LIMITED from beforeRemoteFetch must stay a 429, not a 503.
         if (isApplicationError(error)) {
           throw error;
+        }
+        const busy = findHubeauBusy(error);
+        if (busy) {
+          throw new ApplicationError("HUBEAU_BUSY", error, {
+            retryAfterSeconds: busy.retryAfterSeconds,
+          });
         }
         throw new ApplicationError("ANALYSES_UNAVAILABLE", error);
       }

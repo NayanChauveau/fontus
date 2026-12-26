@@ -206,6 +206,8 @@ export const en = {
   errors: {
     unexpected: "An unexpected error occurred.",
     retry: "Try again",
+    hubeauBusy:
+      "Hub’Eau, the official source of the analyses, is busy or unavailable. Please try again in a minute.",
   },
   a11y: {
     skipToContent: "Skip to content",

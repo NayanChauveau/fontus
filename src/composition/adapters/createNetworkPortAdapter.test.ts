@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApplicationError } from "@/application/errors/ApplicationError";
+import { HubeauBusyError } from "@/shared/infrastructure/http/createHubeauLimiter";
 import { createNetworkPortAdapter } from "./createNetworkPortAdapter";
 
 describe("createNetworkPortAdapter", () => {
@@ -55,5 +56,22 @@ describe("createNetworkPortAdapter", () => {
     });
 
     await expect(adapter.listByCitycode("33063")).rejects.toBe(limited);
+  });
+
+  it("turns a Hub’Eau limiter refusal into HUBEAU_BUSY with its retry delay", async () => {
+    const adapter = createNetworkPortAdapter({
+      listNetworksForCommune: {
+        async execute() {
+          throw new Error("HUBEAU_REQUEST_FAILED", {
+            cause: new HubeauBusyError("circuit_open", 42),
+          });
+        },
+      } as never,
+    });
+
+    await expect(adapter.listByCitycode("33063")).rejects.toMatchObject({
+      code: "HUBEAU_BUSY",
+      retryAfterSeconds: 42,
+    });
   });
 });
