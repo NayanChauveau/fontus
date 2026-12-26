@@ -1,0 +1,41 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Fontus · Communiqué de presse</title>
+<style>
+@page { size: A4; margin: 12mm 15mm; }
+body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #18181b; font-size: 9.6pt; line-height: 1.4; }
+header { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e4e4e7; padding-bottom: 8px; margin-bottom: 12px; }
+header svg { width: 30px; height: 30px; } header strong { font-size: 15pt; } header span { margin-left: auto; color: #52525b; font-size: 9pt; }
+h1 { font-size: 15.5pt; line-height: 1.25; margin: 0 0 8px; }
+h2 { font-size: 10.5pt; margin: 12px 0 4px; color: #0369a1; text-transform: uppercase; letter-spacing: .03em; }
+p { margin: 0 0 7px; } .lead { font-weight: 600; }
+ul, ol { margin: 0 0 6px; padding-left: 18px; } li { margin-bottom: 2px; }
+.box { background: #f4f4f5; border-left: 3px solid #0369a1; padding: 6px 10px; margin-top: 10px; }
+footer { margin-top: 12px; border-top: 1px solid #e4e4e7; padding-top: 6px; font-size: 9pt; color: #3f3f46; }
+</style></head><body>
+<header>
+<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0369a1"/><path fill="#fff" d="M16 6c.15 0 6.1 8.2 6.1 12.8a6.1 6.1 0 1 1-12.2 0C9.9 14.2 15.85 6 16 6z"/><ellipse cx="13.7" cy="14.4" rx="1.3" ry="2.1" fill="#7dd3fc" transform="rotate(-30 13.7 14.4)"/></svg>
+<strong>Fontus</strong><span>Communiqué de presse · janvier 2027</span></header>
+<h1>Fontus : un outil gratuit pour lire les analyses officielles de l’eau du robinet et les comparer à cinq normes</h1>
+<p class="lead">Fontus (fontus.fr) est un site gratuit et indépendant qui permet à chacun de consulter, à partir d’une simple adresse, les dernières analyses officielles de l’eau du robinet du réseau qui la dessert.</p>
+<p>Les données sont celles du contrôle sanitaire des Agences régionales de santé (base SISE-Eaux), publiées en open data par Hub’Eau. La conclusion de l’ARS, qui reste le verdict légal, s’affiche en premier et n’est jamais recalculée.</p>
+<p>Fontus ajoute une lecture rapide par famille de paramètres (PFAS, nitrates, pesticides, plomb, arsenic, microbiologie, calcaire) et compare chaque mesure aux limites de la France, de l’Union européenne, de la Suisse, des États-Unis et aux valeurs guides de l’OMS. Une ligne passe en rouge dès qu’une de ces normes est dépassée, et le site indique laquelle : le dépassement d’une norme étrangère ne signifie pas une non-conformité en France.</p>
+<p>« Les analyses de l’eau sont publiques, mais difficiles à lire. Je voulais qu’on puisse voir en quelques secondes ce qui a été mesuré et comment cela se situe face aux normes, sans jamais remplacer l’avis de l’ARS », explique Nayan Chauveau, qui développe Fontus à titre personnel.</p>
+<p>Fontus dit aussi les limites des données : les résultats sont publiés avec un délai, chaque paramètre garde sa propre date de prélèvement, et la donnée publique ne permet pas toujours de savoir quel réseau dessert une adresse ; le site l’indique alors et aide à choisir.</p>
+<p>Le site propose des pages pour les 50 communes les plus peuplées de France métropolitaine, un guide « Comment lire une analyse », un glossaire et des pages dédiées aux PFAS, aux nitrates et au plomb. Il est disponible en français et en anglais, sans publicité, sans compte et sans cookie de suivi. Son code est ouvert (licence AGPL-3.0).</p>
+<h2>Méthode en 5 lignes</h2>
+<ol>
+<li>Source : les résultats du contrôle sanitaire des ARS (base SISE-Eaux), lus via l’API Hub’Eau, avec les extraits data.gouv en secours.</li>
+<li>L’adresse donne la commune (Base Adresse Nationale), puis le réseau de distribution (UDI) ; s’il y en a plusieurs, l’utilisateur choisit le sien.</li>
+<li>La conclusion ARS du dernier prélèvement s’affiche en premier, telle quelle, sans recalcul.</li>
+<li>Chaque mesure est comparée aux limites FR, UE, Suisse, États-Unis et aux valeurs guides de l’OMS, avec la référence du texte ; une ligne passe en rouge si l’une d’elles est dépassée, et la pastille dit laquelle.</li>
+<li>Limites : données publiées avec un délai, une date de mesure par paramètre, réseau parfois ambigu à une adresse.</li>
+</ol>
+<div class="box"><h2 style="margin-top:2px">Ce que Fontus ne dit pas</h2>
+<ul>
+<li>Fontus ne porte pas de jugement sur l’eau : le verdict légal est la conclusion de l’ARS, affichée telle quelle.</li>
+<li>Le rouge signifie « au moins une norme de comparaison est dépassée », pas un danger.</li>
+<li>Fontus ne donne aucun avis de santé : pour toute question, voir l’ARS, l’exploitant du réseau ou un professionnel de santé.</li>
+<li>Fontus ne classe pas les communes entre elles.</li>
+<li>Fontus n’est ni l’ARS ni le ministère : c’est un projet personnel, non financé.</li>
+</ul></div>
+<footer><strong>Contact presse :</strong> Nayan Chauveau · contact (arobase) fontus.fr · fontus.fr/a-propos (logo et captures d’écran)</footer>
+</body></html>

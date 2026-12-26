@@ -44,6 +44,17 @@ describe("about / press page", () => {
     );
     expect(screen.getByText(/licence AGPL-3.0/)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 3, name: "Le pitch en 2 phrases" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Méthode en 5 lignes" })).toBeTruthy();
+    expect(screen.getAllByRole("listitem").some((item) => /conclusion ARS/.test(item.textContent ?? ""))).toBe(true);
+    expect(screen.getByRole("heading", { level: 3, name: "Fichiers à télécharger" })).toBeTruthy();
+    expect(href("Communiqué de presse (PDF)")).toBe("/presse/fontus-communique.pdf");
+    expect(href("Logo (SVG)")).toBe("/presse/fontus-logo.svg");
+    expect(href("Logo (PNG, 1024 px)")).toBe("/presse/fontus-logo-1024.png");
+    expect(href("Capture : une fiche réseau à Rennes (clair)")).toBe(
+      "/presse/fontus-rennes-resultats-clair.png",
+    );
+    expect(screen.getByRole("link", { name: "Logo (SVG)" }).hasAttribute("download")).toBe(true);
+    expect(screen.getByText(/Utilisables librement pour illustrer un article sur Fontus/)).toBeTruthy();
     expect(href("Voir les analyses de votre commune")).toBe("/");
     expect(document.querySelector("script, style")).toBeNull();
     await expect(page.generateMetadata()).resolves.toMatchObject({
