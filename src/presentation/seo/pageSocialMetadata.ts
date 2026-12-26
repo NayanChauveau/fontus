@@ -7,6 +7,8 @@ export function pageSocialMetadata(input: {
   description: string;
   path: string;
   locale: Locale;
+  // "summary_large_image" for pages with their own 1200x630 share image (the city pages).
+  card?: "summary" | "summary_large_image";
 }): Pick<Metadata, "openGraph" | "twitter"> {
   return {
     openGraph: {
@@ -18,7 +20,7 @@ export function pageSocialMetadata(input: {
       description: input.description,
     },
     twitter: {
-      card: "summary",
+      card: input.card ?? "summary",
       title: input.title,
       description: input.description,
     },

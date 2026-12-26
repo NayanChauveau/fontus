@@ -12,8 +12,17 @@ import { DistributionNetworkList } from "./DistributionNetworkList";
 const render = renderWithQuery;
 
 vi.mock("./NetworkAnalyses", () => ({
-  NetworkAnalyses: ({ networkCode }: { networkCode: string }) => (
-    <div>analyses-{networkCode}</div>
+  NetworkAnalyses: ({
+    networkCode,
+    shareUrl,
+  }: {
+    networkCode: string;
+    shareUrl?: string;
+  }) => (
+    <div>
+      analyses-{networkCode}
+      <span data-testid="share-url">{shareUrl}</span>
+    </div>
   ),
 }));
 
@@ -21,19 +30,19 @@ const ambiguous = {
   citycode: "33063",
   city: "Bordeaux",
   year: 2026,
-  confidence: "ambiguous",
+  confidence: "ambiguous" as const,
   networks: [
     { code: "033001214", name: "PAULIN", neighborhoods: ["Centre"] },
     { code: "033001174", name: "CAP ROUX", neighborhoods: ["Ouest"] },
   ],
   hiddenNonResidentialCount: 2,
   selectedNetworkCode: null,
-  source: "cache",
+  source: "cache" as const,
 };
 
 const exact = {
   ...ambiguous,
-  confidence: "exact",
+  confidence: "exact" as const,
   networks: [ambiguous.networks[0]],
   hiddenNonResidentialCount: 0,
 };
@@ -57,6 +66,35 @@ describe("DistributionNetworkList", () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain("Recherche des réseaux");
     expect(html).not.toContain("PAULIN");
+  });
+
+  it("ssr renders the networks the server read from its cache", () => {
+    const html = renderToString(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <DistributionNetworkList citycode="33063" initialData={exact} />
+      </QueryClientProvider>,
+    );
+    expect(html).toContain('aria-busy="false"');
+    expect(html).toContain("PAULIN");
+    expect(html).not.toContain("Recherche des réseaux");
+  });
+
+  it("does not fetch again networks the server already rendered", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const onCommuneLoaded = vi.fn();
+    render(
+      <DistributionNetworkList
+        citycode="33063"
+        initialData={ambiguous}
+        onCommuneLoaded={onCommuneLoaded}
+      />,
+    );
+    expect(screen.getByText("PAULIN")).toBeTruthy();
+    await waitFor(() => {
+      expect(onCommuneLoaded).toHaveBeenCalledWith("Bordeaux");
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("keeps the shared network and reports the commune name", async () => {
@@ -143,6 +181,10 @@ describe("DistributionNetworkList", () => {
       expect(screen.getByText("PAULIN")).toBeTruthy();
     });
     expect(screen.getByText("analyses-033001214")).toBeTruthy();
+    // The analyses get the network's own link, without the visitor's address.
+    expect(screen.getByTestId("share-url").textContent).toBe(
+      "https://fontus.fr/?insee=33009&udi=033001214",
+    );
   });
 
   it("does not auto-select when the exact network has no code", async () => {

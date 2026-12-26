@@ -37,4 +37,16 @@ describe("pageSocialMetadata", () => {
       }).openGraph?.locale,
     ).toBe("en_GB");
   });
+
+  it("asks for the large Twitter card when the page has its own wide image", () => {
+    expect(
+      pageSocialMetadata({
+        title: "Qualité de l’eau du robinet à Rennes",
+        description: "Analyses à Rennes.",
+        path: "/eau-robinet/rennes",
+        locale: "fr",
+        card: "summary_large_image",
+      }).twitter,
+    ).toMatchObject({ card: "summary_large_image" });
+  });
 });
