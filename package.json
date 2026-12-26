@@ -14,7 +14,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "next build && node scripts/e2e.mjs --project=chromium",
-    "test:performance": "next build && node scripts/e2e.mjs --project=performance",
+    "test:performance": "next build && MIGRATIONS_DIR=supabase/migrations node scripts/run-migrations.mjs && node scripts/seed-performance-cache.mjs && node scripts/e2e.mjs --project=performance",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:status": "supabase status",

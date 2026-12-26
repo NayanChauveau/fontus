@@ -7,6 +7,7 @@ import { fetchJson } from "@/components/fetchJson";
 import { LoadingStatus } from "@/components/LoadingStatus";
 import { NetworkAnalyses } from "@/components/NetworkAnalyses";
 import { mapDistributionNetworksDto } from "@/presentation/mappers/mapDistributionNetworksDto";
+import { networkShareUrl } from "@/presentation/shareSearch";
 import { useMessages } from "@/presentation/i18n/useLocale";
 import { queryKeys } from "@/presentation/query/queryKeys";
 import { useAfterHydration } from "@/presentation/query/useAfterHydration";
@@ -42,8 +43,11 @@ export function DistributionNetworkList({
   selectedCode: selectedCodeProp,
   onSelectedCodeChange,
   onCommuneLoaded,
+  initialData,
 }: {
   citycode: string;
+  /** Networks rendered by the server: shown at once, then cached like a fetched answer. */
+  initialData?: ListDistributionNetworksResultDto;
   selectedCode?: string | null;
   onSelectedCodeChange?: (code: string | null) => void;
   onCommuneLoaded?: (city: string) => void;
@@ -56,8 +60,11 @@ export function DistributionNetworkList({
     queryKey: queryKeys.networks(citycode),
     queryFn: ({ signal }) => fetchDistributionNetworks(citycode, signal),
     enabled: hydrated,
+    initialData,
   });
-  const dto = hydrated ? (query.data ?? null) : null;
+  // Before hydration, only the server's answer: a cache restored in the browser would not match
+  // the server markup.
+  const dto = hydrated ? (query.data ?? null) : (initialData ?? null);
   const revalidating = Boolean(dto) && query.isFetching;
 
   useEffect(() => {
@@ -173,7 +180,11 @@ export function DistributionNetworkList({
       </section>
 
       {status === "ready" && selectedCode && (
-        <NetworkAnalyses key={selectedCode} networkCode={selectedCode} />
+        <NetworkAnalyses
+          key={selectedCode}
+          networkCode={selectedCode}
+          shareUrl={networkShareUrl({ citycode, networkCode: selectedCode })}
+        />
       )}
     </>
   );

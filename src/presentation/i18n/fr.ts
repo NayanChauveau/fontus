@@ -106,6 +106,11 @@ export const fr = {
     nonConformeCode: "non conformes",
     allAnalysesTitle: "Toutes les analyses",
     cardEmpty: "Pas d’analyse récente",
+    hardnessEmptyNote:
+      "La dureté de l’eau (calcaire) n’est pas mesurée à chaque contrôle sanitaire : elle n’a pas de limite légale en France et ne figure pas dans toutes les campagnes d’analyse. Votre distributeur d’eau peut vous indiquer la dureté de votre réseau ; elle figure aussi souvent dans la note annuelle sur la qualité de l’eau jointe à la facture d’eau.",
+    copyLink: "Copier le lien",
+    linkCopied: "Lien copié",
+    copyLinkFallback: "Copiez ce lien :",
     notAnalysed: "non analysé",
     noRecentAnalysis: "pas d’analyse récente",
     udi: "UDI",
@@ -428,6 +433,10 @@ export const fr = {
       hubIntro:
         "Ces pages couvrent les 50 communes de métropole les plus peuplées. Chaque ville ouvre le même outil de recherche, avec la commune déjà renseignée.",
       title: "Qualité de l’eau du robinet à {{name}}",
+      shareImageTitle: "Eau du robinet à {{name}}",
+      shareImageSubtitle: "Analyses officielles du contrôle sanitaire",
+      shareImageNetwork: "Réseau de distribution {{code}}",
+      shareImageAlt: "Fontus — eau du robinet de la ville et analyses officielles",
       description:
         "Réseaux de distribution (UDI) et analyses officielles de l’eau du robinet à {{name}} ({{department}}, {{insee}}).",
     },
