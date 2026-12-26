@@ -41,6 +41,41 @@ describe("createHubeauResultatsDisGateway", () => {
     expect(page.count).toBe(0);
   });
 
+  it("follows the http:// next link Hub’Eau returns over https://", async () => {
+    // Shape of a real Hub’Eau response, 26/12/2026: every pagination link is
+    // http:// although the API is served over https://.
+    const firstPage = {
+      count: 5295,
+      first:
+        "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=035004230&date_min_prelevement=2026-06-26&page=1&size=1000",
+      last: "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=035004230&date_min_prelevement=2026-06-26&page=6&size=1000",
+      prev: null,
+      next: "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=035004230&date_min_prelevement=2026-06-26&page=2&size=1000",
+      api_version: "1.1.0",
+      data: [],
+    };
+    const urls: string[] = [];
+    const gateway = createHubeauResultatsDisGateway(async (url) => {
+      urls.push(url.toString());
+      return new Response(
+        JSON.stringify(urls.length === 1 ? firstPage : { ...firstPage, next: null }),
+        { status: 206 },
+      );
+    });
+
+    const page1 = await gateway.listPage("035004230", "2026-06-26");
+    const page2 = await gateway.listPage(
+      "035004230",
+      "2026-06-26",
+      page1.next ?? undefined,
+    );
+
+    expect(page2.next).toBeNull();
+    expect(urls[1]).toBe(
+      "https://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis?code_reseau=035004230&date_min_prelevement=2026-06-26&page=2&size=1000",
+    );
+  });
+
   it("rejects a next URL outside the official host", async () => {
     const gateway = createHubeauResultatsDisGateway(async () => {
       throw new Error("should not fetch");
