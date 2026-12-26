@@ -97,7 +97,17 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn('pnpm exec playwright install --with-deps chromium', performance)
         self.assertIn('pnpm test:performance', performance)
         scripts = (ROOT / 'package.json').read_text(encoding='utf-8')
-        self.assertIn('"test:performance": "next build && node scripts/e2e.mjs --project=performance"', scripts)
+        # Measured with the network cache filled for Paris (scripts/seed-performance-cache.mjs) in a
+        # disposable Postgres, so the city page renders its network list on the server.
+        self.assertIn(
+            '"test:performance": "next build && MIGRATIONS_DIR=supabase/migrations node scripts/run-migrations.mjs'
+            ' && node scripts/seed-performance-cache.mjs && node scripts/e2e.mjs --project=performance"',
+            scripts,
+        )
+        self.assertIn('services:', performance)
+        self.assertIn('image: postgres:18.7-alpine@sha256:', performance)
+        self.assertIn('DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres', performance)
+        self.assertNotIn('services:', job(workflow('ci.yml'), 'browser'))
         self.assertIn('"test:e2e": "next build && node scripts/e2e.mjs --project=chromium"', scripts)
 
     def test_the_artifact_backup_is_gone(self):
