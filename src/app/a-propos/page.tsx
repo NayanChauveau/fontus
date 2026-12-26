@@ -9,6 +9,7 @@ import {
   GLOSSARY_PATH,
   HOW_TO_READ_PATH,
 } from "@/presentation/editorial/paths";
+import { PRESS_KIT_FILES } from "@/presentation/editorial/pressKit";
 import { requestMessages } from "@/presentation/i18n/requestLocale";
 import {
   CONTACT_EMAIL_DOMAIN,
@@ -18,6 +19,7 @@ import {
 } from "@/presentation/site";
 
 const HEADING = "text-lg font-semibold text-zinc-950 dark:text-zinc-50";
+const SUBHEADING = "mt-4 font-medium text-zinc-950 dark:text-zinc-50";
 const LINK =
   "font-medium text-emerald-800 underline underline-offset-2 dark:text-emerald-300";
 
@@ -113,12 +115,31 @@ export default async function AboutPage() {
       </section>
       <section>
         <h2 className={HEADING}>{copy.kitTitle}</h2>
-        <h3 className="mt-2 font-medium text-zinc-950 dark:text-zinc-50">
+        <h3 className={SUBHEADING}>
           {copy.pitchLabel}
         </h3>
         <blockquote className="mt-2 border-l-2 border-emerald-700 pl-3 dark:border-emerald-400">
           {copy.pitch}
         </blockquote>
+        <h3 className={SUBHEADING}>{copy.methodLabel}</h3>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>{copy.method1}</li>
+          <li>{copy.method2}</li>
+          <li>{copy.method3}</li>
+          <li>{copy.method4}</li>
+          <li>{copy.method5}</li>
+        </ol>
+        <h3 className={SUBHEADING}>{copy.filesLabel}</h3>
+        <p className="mt-2">{copy.filesNote}</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          {PRESS_KIT_FILES.map((file) => (
+            <li key={file.key}>
+              <a href={file.href} download className={LINK}>
+                {copy.files[file.key]}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
       <HomeCta label={messages.pages.cta} />
     </EditorialPage>
