@@ -1,10 +1,23 @@
-import type { NetworkWaterQualityDto } from "../dtos/NetworkWaterQualityDto";
+import type {
+  NetworkQualityCacheVersionDto,
+  NetworkWaterQualityDto,
+} from "../dtos/NetworkWaterQualityDto";
 import { isNetworkCode, normalizeNetworkCode } from "../networkCode";
 import type { ApplicationPorts } from "../ports/ApplicationPorts";
 import type { AnalysesLookupOptions } from "../ports/AnalysesPort";
 
 export class GetNetworkWaterQualityUseCase {
   constructor(private readonly ports: ApplicationPorts) {}
+
+  /** The version of the cached snapshot `execute` would read; null without one. */
+  async cacheVersion(
+    networkCode: string,
+  ): Promise<NetworkQualityCacheVersionDto | null> {
+    if (!isNetworkCode(networkCode)) {
+      return null;
+    }
+    return this.ports.analyses.cacheVersion(normalizeNetworkCode(networkCode));
+  }
 
   async execute(
     networkCode: string,
@@ -54,6 +67,7 @@ export class GetNetworkWaterQualityUseCase {
             latestMeasurements: resolved,
             parameterHistories: [],
             comparisonFailed: true,
+            degraded: true,
           },
           historyMeasurements,
         );
@@ -66,7 +80,11 @@ export class GetNetworkWaterQualityUseCase {
         cause: error,
         context: { networkCode: dto.networkCode },
       });
-      return { ...dto, parameterHistories: dto.parameterHistories ?? [] };
+      return {
+        ...dto,
+        parameterHistories: dto.parameterHistories ?? [],
+        degraded: true,
+      };
     }
   }
 
@@ -97,6 +115,7 @@ export class GetNetworkWaterQualityUseCase {
         return {
           ...dto,
           parameterHistories: this.ports.analyses.summarizeHistories(resolved),
+          degraded: true,
         };
       }
     } catch (error) {
@@ -107,7 +126,7 @@ export class GetNetworkWaterQualityUseCase {
         cause: error,
         context: { networkCode: dto.networkCode },
       });
-      return { ...dto, parameterHistories: [] };
+      return { ...dto, parameterHistories: [], degraded: true };
     }
   }
 }

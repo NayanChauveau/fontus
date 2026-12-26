@@ -103,6 +103,36 @@ describe("createDrizzleAnalysesCache", () => {
     expect(await pending.read("033001214")).toBeNull();
   });
 
+  it("reads the cache version from the sync job alone", async () => {
+    const fetchedAt = new Date("2026-09-01T00:00:00.000Z");
+    const cache = createDrizzleAnalysesCache(
+      createFakeDb({
+        selectResults: [[{ fetchedAt, windowFrom: "2025-09-02", status: "ok" }]],
+      }) as never,
+    );
+    expect(await cache.readVersion("033001214")).toEqual({
+      fetchedAt,
+      windowFrom: "2025-09-02",
+    });
+
+    const none = createDrizzleAnalysesCache(createFakeDb() as never);
+    expect(await none.readVersion("033001214")).toBeNull();
+
+    const pending = createDrizzleAnalysesCache(
+      createFakeDb({
+        selectResults: [[{ fetchedAt, windowFrom: "2025-09-02", status: "pending" }]],
+      }) as never,
+    );
+    expect(await pending.readVersion("033001214")).toBeNull();
+
+    const noWindow = createDrizzleAnalysesCache(
+      createFakeDb({
+        selectResults: [[{ fetchedAt, windowFrom: null, status: "ok" }]],
+      }) as never,
+    );
+    expect(await noWindow.readVersion("033001214")).toBeNull();
+  });
+
   it("reads samples and skips orphan measurements", async () => {
     const cache = createDrizzleAnalysesCache(
       createFakeDb({

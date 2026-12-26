@@ -99,6 +99,52 @@ describe("GetNetworkWaterQualityUseCase", () => {
     expect(called).toBe(false);
   });
 
+  it("does not mark a complete answer degraded and keeps its cache date", async () => {
+    const { ports } = createFakeApplicationPorts({
+      analyses: {
+        async getByNetworkCode() {
+          return {
+            ...paulin,
+            source: "cache",
+            fetchedAt: "2026-09-01T00:00:00.000Z",
+            historyMeasurements: paulin.latestMeasurements,
+          };
+        },
+      },
+    });
+
+    const result = await new GetNetworkWaterQualityUseCase(ports).execute(
+      "033001214",
+    );
+    expect(result.degraded).toBeUndefined();
+    expect(result.fetchedAt).toBe("2026-09-01T00:00:00.000Z");
+  });
+
+  it("reads the cache version of a valid network only", async () => {
+    const asked: string[] = [];
+    const { ports } = createFakeApplicationPorts({
+      analyses: {
+        async cacheVersion(networkCode) {
+          asked.push(networkCode);
+          return {
+            fetchedAt: "2026-09-01T00:00:00.000Z",
+            windowFrom: "2025-09-02",
+            stale: false,
+          };
+        },
+      },
+    });
+    const useCase = new GetNetworkWaterQualityUseCase(ports);
+
+    expect(await useCase.cacheVersion(" 033001214 ")).toEqual({
+      fetchedAt: "2026-09-01T00:00:00.000Z",
+      windowFrom: "2025-09-02",
+      stale: false,
+    });
+    expect(await useCase.cacheVersion("bad")).toBeNull();
+    expect(asked).toEqual(["033001214"]);
+  });
+
   it("resolves measurements through the parameter dictionary", async () => {
     const { ports } = createFakeApplicationPorts({
       analyses: {
@@ -161,6 +207,7 @@ describe("GetNetworkWaterQualityUseCase", () => {
       "033001214",
     );
     expect(result.latestMeasurements[0]?.resolution).toBeNull();
+    expect(result.degraded).toBe(true);
     expect(reported).toEqual(["resolve_failed"]);
   });
 
@@ -204,6 +251,7 @@ describe("GetNetworkWaterQualityUseCase", () => {
       "nitrites",
     );
     expect(result.comparisonFailed).toBe(true);
+    expect(result.degraded).toBe(true);
     expect(result.latestMeasurements[0]?.comparisons).toBeUndefined();
     expect(reported).toEqual(["compare_failed"]);
   });
@@ -378,6 +426,7 @@ describe("GetNetworkWaterQualityUseCase", () => {
     );
     expect(result.latestMeasurements).toHaveLength(1);
     expect(result.parameterHistories).toEqual([]);
+    expect(result.degraded).toBe(true);
     expect(reported).toEqual(["history_resolve_failed"]);
   });
 
@@ -443,6 +492,7 @@ describe("GetNetworkWaterQualityUseCase", () => {
       "033001214",
     );
     expect(result.parameterHistories?.[0]?.canonicalId).toBe("nitrates");
+    expect(result.degraded).toBe(true);
     expect(reported).toEqual(["history_compare_failed"]);
   });
 
