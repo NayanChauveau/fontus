@@ -91,3 +91,33 @@ describe("clientIpFrom", () => {
     expect(clientIpFrom(request())).toBe("unknown");
   });
 });
+
+describe("rateLimitSubject", () => {
+  it("keys an IPv6 address on its /64, which one subscriber usually holds whole", async () => {
+    const { rateLimitSubject } = await import("./enforceRateLimit");
+    expect(rateLimitSubject("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
+    expect(rateLimitSubject("2001:DB8:1:2::9")).toBe("2001:db8:1:2::/64");
+    expect(rateLimitSubject("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(rateLimitSubject("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
+    expect(rateLimitSubject("::1")).toBe("0:0:0:0::/64");
+  });
+
+  it("keeps IPv4 as is, IPv4-mapped IPv6 included", async () => {
+    const { rateLimitSubject } = await import("./enforceRateLimit");
+    expect(rateLimitSubject("203.0.113.7")).toBe("203.0.113.7");
+    expect(rateLimitSubject("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(rateLimitSubject("unknown")).toBe("unknown");
+  });
+
+  it("gives one bucket to every address of a /64", async () => {
+    const { enforceRateLimit } = await import("./enforceRateLimit");
+    consumeRateLimit.mockReset();
+    consumeRateLimit.mockResolvedValue(true);
+    for (const ip of ["2001:db8:1:2::1", "2001:db8:1:2:ffff::2"]) {
+      await enforceRateLimit(request({ "x-real-ip": ip }), "suggest");
+    }
+    expect(
+      new Set(consumeRateLimit.mock.calls.map(([input]) => input.key)),
+    ).toEqual(new Set(["suggest:2001:db8:1:2::/64"]));
+  });
+});

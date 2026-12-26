@@ -27,6 +27,7 @@ describe("createApplicationServices", () => {
       event: "quality_unavailable",
       code: "ANALYSES_UNAVAILABLE",
     });
+    application.reportWarning({ scope: "ui", event: "client_error", cause: "oops" });
     expect(reported).toEqual([
       {
         level: "error",
@@ -34,6 +35,7 @@ describe("createApplicationServices", () => {
         event: "quality_unavailable",
         code: "ANALYSES_UNAVAILABLE",
       },
+      { level: "warn", scope: "ui", event: "client_error", cause: "oops" },
     ]);
   });
 });

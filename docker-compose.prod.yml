@@ -6,7 +6,8 @@ x-app: &app
   environment: &app-env
     NODE_ENV: production
     DATABASE_URL: ${DATABASE_URL:?DATABASE_URL requis}
-    DATABASE_POOL_MAX: '5'
+    # Each query gives its connection back after 5 s at most (statement_timeout, db/client.ts).
+    DATABASE_POOL_MAX: '10'
     DATABASE_SSL: '0'
     SENTRY_DSN: ${SENTRY_DSN:-}
   # Postgres and the one-off jobs stay on the internal network, without Internet access: a
@@ -44,13 +45,16 @@ services:
       postgres:
         condition: service_healthy
     # Traefik only routes to a healthy container; the deploy waits on it before retiring the old one.
+    # /api/ready, not /api/health: it answers 503 until Postgres has answered once (the deploy still
+    # only promotes a container that reaches the database), then never queries it again, so a slow
+    # Postgres cannot mark the container unhealthy and take the site down.
     healthcheck:
       test:
         [
           'CMD',
           'node',
           '-e',
-          "fetch('http://127.0.0.1:${SITE_PORT}/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+          "fetch('http://127.0.0.1:${SITE_PORT}/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
         ]
       interval: 15s
       timeout: 8s
@@ -67,9 +71,21 @@ services:
       - 'traefik.http.routers.${SITE_TRAEFIK_NAME}.rule=Host(`${TRAEFIK_HOST:?TRAEFIK_HOST requis}`)'
       - 'traefik.http.routers.${SITE_TRAEFIK_NAME}.entrypoints=websecure'
       - 'traefik.http.routers.${SITE_TRAEFIK_NAME}.tls.certresolver=le'
+      # Edge throttling, per source IP (Traefik sees the TCP peer: no proxy in front), before the
+      # retry so a retried request counts once. Generous on purpose: a first page view is 60 to 80
+      # requests (HTML, JS and CSS chunks, fonts, icons, link prefetches) and a classroom of 30
+      # behind one NAT opening the same page within a minute is about 40 req/s; the burst absorbs
+      # them arriving together. It only stops one address flooding the container; the costly
+      # routes keep their own per-address limits (src/composition/http/enforceRateLimit.ts) and
+      # CrowdSec bans abusers. Over the limit, Traefik answers 429 without reaching the app.
+      - 'traefik.http.middlewares.${SITE_TRAEFIK_NAME}-ratelimit.ratelimit.average=50'
+      - 'traefik.http.middlewares.${SITE_TRAEFIK_NAME}-ratelimit.ratelimit.period=1s'
+      - 'traefik.http.middlewares.${SITE_TRAEFIK_NAME}-ratelimit.ratelimit.burst=300'
+      # At most 100 requests of one address in progress at once (a browser opens about 20).
+      - 'traefik.http.middlewares.${SITE_TRAEFIK_NAME}-inflight.inflightreq.amount=100'
       # Deploys swap containers without downtime (deploy/release.py): a request that reaches the
       # old container as it closes is retried on the new one.
-      - 'traefik.http.routers.${SITE_TRAEFIK_NAME}.middlewares=${SITE_TRAEFIK_NAME}-retry'
+      - 'traefik.http.routers.${SITE_TRAEFIK_NAME}.middlewares=${SITE_TRAEFIK_NAME}-ratelimit,${SITE_TRAEFIK_NAME}-inflight,${SITE_TRAEFIK_NAME}-retry'
       - 'traefik.http.middlewares.${SITE_TRAEFIK_NAME}-retry.retry.attempts=3'
       - 'traefik.http.middlewares.${SITE_TRAEFIK_NAME}-retry.retry.initialinterval=100ms'
       - 'traefik.http.services.${SITE_TRAEFIK_NAME}.loadbalancer.server.port=${SITE_PORT}'

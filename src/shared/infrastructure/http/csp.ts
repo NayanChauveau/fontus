@@ -1,3 +1,5 @@
+import { readCappedText } from "./readCappedBody";
+
 /**
  * Content Security Policy of the site, set by src/proxy.ts with a fresh nonce per request (ported
  * from manon-karsenti's src/core/http/csp.ts, same mechanism on every site). Next.js reads the
@@ -130,30 +132,6 @@ export function summarizeCspReports(text: string): CspViolation[] {
 
 const MAX_BODY_BYTES = 16 * 1024;
 
-/** The body as text, or null past `limit` bytes: read as a stream, so a chunked body without a
- * Content-Length is never buffered beyond the limit. */
-async function readCapped(request: Request, limit: number): Promise<string | null> {
-  if (!request.body) {
-    return "";
-  }
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return new TextDecoder().decode(Buffer.concat(chunks));
-}
-
 type CspViolationEvent = {
   level: "warn";
   scope: "csp";
@@ -180,10 +158,7 @@ export function createCspReportHandler({
   let windowStart = 0;
   let logged = 0;
   return async function handle(request: Request): Promise<Response> {
-    if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
-      return new Response(null, { status: 413 });
-    }
-    const text = await readCapped(request, MAX_BODY_BYTES);
+    const text = await readCappedText(request, MAX_BODY_BYTES);
     if (text === null) {
       return new Response(null, { status: 413 });
     }
