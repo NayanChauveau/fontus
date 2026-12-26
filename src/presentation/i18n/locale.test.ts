@@ -1,7 +1,8 @@
 /** @vitest-environment happy-dom */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  LOCALE_BOOTSTRAP_SCRIPT,
   applyLocale,
   localeCookieSuffix,
   readLocale,
@@ -65,5 +66,47 @@ describe("locale", () => {
       "Path=/; Max-Age=31536000; SameSite=Lax",
     );
     expect(localeCookieSuffix(true)).toContain("Secure");
+  });
+  describe("bootstrap script", () => {
+    const runBootstrap = (search: string) => {
+      window.history.replaceState(null, "", `/${search}`);
+      new Function(LOCALE_BOOTSTRAP_SCRIPT)();
+    };
+
+    const clear = () => {
+      window.history.replaceState(null, "", "/");
+      document.cookie = "eau-robinet-locale=; Path=/; Max-Age=0";
+    };
+    beforeEach(clear);
+    afterEach(clear);
+
+    it("restores the stored locale when the address has no ?lang=", () => {
+      window.localStorage.setItem("eau-robinet-locale", "en");
+      runBootstrap("");
+      expect(document.documentElement.lang).toBe("en");
+      expect(document.cookie).toContain("eau-robinet-locale=en");
+    });
+
+    it("lets a ?lang= link override and replace the stored locale", () => {
+      window.localStorage.setItem("eau-robinet-locale", "fr");
+      runBootstrap("?utm_source=hn&lang=en");
+      expect(window.localStorage.getItem("eau-robinet-locale")).toBe("en");
+      expect(document.documentElement.lang).toBe("en");
+      expect(document.cookie).toContain("eau-robinet-locale=en");
+      expect(readLocale()).toBe("en");
+    });
+
+    it("ignores an unknown ?lang= value", () => {
+      window.localStorage.setItem("eau-robinet-locale", "fr");
+      runBootstrap("?lang=de");
+      expect(window.localStorage.getItem("eau-robinet-locale")).toBe("fr");
+      expect(document.documentElement.lang).toBe("fr");
+    });
+
+    it("changes nothing for a first visit without ?lang=", () => {
+      runBootstrap("");
+      expect(window.localStorage.getItem("eau-robinet-locale")).toBeNull();
+      expect(document.cookie).not.toMatch(/eau-robinet-locale=(en|fr)/);
+    });
   });
 });
