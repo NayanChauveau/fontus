@@ -668,6 +668,7 @@ describe("GetNetworkAnalyses", () => {
   it("returns the first page when a later Hub’Eau page fails", async () => {
     let page = 0;
     const written: Parameters<AnalysesCachePort["write"]>[0][] = [];
+    const events: Array<{ event: string; context?: Record<string, unknown> }> = [];
     const useCase = new GetNetworkAnalyses(
       {
         async count() {
@@ -697,11 +698,20 @@ describe("GetNetworkAnalyses", () => {
         },
       },
       () => NOW,
+      {
+        report(event) {
+          events.push(event);
+        },
+      },
     );
 
     const result = await useCase.execute(PAULIN);
     expect(result.latestSample?.code).toBe(latest.code);
     expect(written).toEqual([]);
+    expect(events.find((event) => event.event === "hubeau_page_failed")?.context).toEqual({
+      networkCode: PAULIN,
+      pagesFetched: 1,
+    });
   });
 
   it("still fetches six months when every count fails, and rethrows an empty crawl", async () => {
@@ -764,19 +774,24 @@ describe("GetNetworkAnalyses", () => {
     expect(wrote).toBe(false);
   });
 
-  it("does not persist a crawl that stops at the page cap", async () => {
+  it("persists a crawl that stops at the page cap and flags it truncated", async () => {
+    // Hub’Eau can announce far more rows than one network has (count ≈ 2
+    // million seen on 26/12/2026) and keep offering a next page: the crawl
+    // stops at 20 pages, and what it got is cached so the next visit does
+    // not crawl again.
     let pages = 0;
-    let wrote = false;
+    const written: Parameters<AnalysesCachePort["write"]>[0][] = [];
+    const events: Array<{ event: string; context?: Record<string, unknown> }> = [];
     const useCase = new GetNetworkAnalyses(
       {
         async count() {
-          return 25_000;
+          return 2_065_295;
         },
         async listPage() {
           pages += 1;
           return {
-            count: 25_000,
-            next: `https://hubeau.example/page/${pages + 1}`,
+            count: 2_065_295,
+            next: `https://hubeau.eaufrance.fr/page/${pages + 1}`,
             samples: pages === 1 ? [latest] : [],
           };
         },
@@ -788,17 +803,28 @@ describe("GetNetworkAnalyses", () => {
         async readVersion() {
           return null;
         },
-        async write() {
-          wrote = true;
+        async write(input) {
+          written.push(input);
         },
       },
       () => NOW,
+      {
+        report(event) {
+          events.push(event);
+        },
+      },
     );
 
     const result = await useCase.execute(PAULIN);
     expect(pages).toBe(20);
     expect(result.latestSample?.code).toBe(latest.code);
-    expect(wrote).toBe(false);
+    expect(written).toHaveLength(1);
+    expect(written[0]?.samples.map((sample) => sample.code)).toEqual([latest.code]);
+    expect(events.find((event) => event.event === "hubeau_fetch")?.context).toMatchObject({
+      networkCode: PAULIN,
+      complete: false,
+      truncated: true,
+    });
   });
 
   it("uses Hub’Eau when no DIS importer is configured above the cap", async () => {
