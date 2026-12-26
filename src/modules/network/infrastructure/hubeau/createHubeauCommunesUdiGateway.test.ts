@@ -31,6 +31,27 @@ describe("createHubeauCommunesUdiGateway", () => {
     expect(urls).toHaveLength(2);
   });
 
+  it("follows the http:// next link Hub’Eau returns over https://", async () => {
+    const urls: string[] = [];
+    const gateway = createHubeauCommunesUdiGateway(async (url) => {
+      urls.push(url.toString());
+      return new Response(
+        JSON.stringify({
+          next:
+            urls.length === 1
+              ? "http://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=33063&annee=2026&page=2&size=100"
+              : null,
+          data: [],
+        }),
+      );
+    });
+
+    await gateway.listByCommune("33063", 2026);
+    expect(urls[1]).toBe(
+      "https://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi?code_commune=33063&annee=2026&page=2&size=100",
+    );
+  });
+
   it("rejects a next URL outside the official host", async () => {
     const gateway = createHubeauCommunesUdiGateway(async () => {
       return new Response(
