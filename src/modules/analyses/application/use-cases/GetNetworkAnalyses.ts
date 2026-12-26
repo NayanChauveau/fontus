@@ -2,6 +2,7 @@ import {
   latestMeasurementsByParameter,
   latestSample,
   isFreshAnalysisSync,
+  EMPTY_ANALYSIS_CACHE_TTL_MS,
   HUBEAU_ROW_HARD_CAP,
   HUBEAU_ROW_SOFT_CAP,
   type AnalysisSample,
@@ -13,7 +14,10 @@ import {
   chooseAnalysisWindow,
   windowFromDate,
 } from "../../domain/chooseAnalysisWindow";
-import type { AnalysesCachePort } from "../ports/AnalysesCachePort";
+import type {
+  AnalysesCachePort,
+  CachedNetworkAnalyses,
+} from "../ports/AnalysesCachePort";
 import {
   emptyDisImport,
   type DisImportPort,
@@ -26,6 +30,9 @@ import type { ResultatsDisGatewayPort } from "../ports/ResultatsDisGatewayPort";
  * page; the crawl stops here whatever `count` and `next` say.
  */
 const MAX_PAGES = 20;
+
+/** A failed window count is asked once more before the window is given up. */
+const COUNT_ATTEMPTS = 2;
 
 export type AnalysesErrorReporter = {
   report(event: {
@@ -83,7 +90,7 @@ export class GetNetworkAnalyses {
   ): Promise<GetNetworkAnalysesResult> {
     if (!options.refresh) {
       const cached = await this.readCached(networkCode);
-      if (cached) {
+      if (cached && (cached.samples.length > 0 || isFreshCache(cached, this.now()))) {
         return this.serveCached(networkCode, cached);
       }
     }
@@ -95,7 +102,7 @@ export class GetNetworkAnalyses {
 
     const now = this.now();
     const cached = await this.readCached(networkCode);
-    if (cached && isFreshAnalysisSync(cached.fetchedAt, now)) {
+    if (cached && isFreshCache(cached, now)) {
       return this.serveCached(networkCode, cached);
     }
 
@@ -181,7 +188,11 @@ export class GetNetworkAnalyses {
     const fetched = await this.fetchAllPages(networkCode, window.dateMin);
     // A crawl cut by the page cap is cached too: the next visit would only get
     // the same pages again. A crawl cut by an error is not, so it is retried.
+    // Nor is a window shortened by a count that failed: it may hide yearly parameters (PFAS,
+    // pesticides, lead), so it is served but the next visit tries the full window again. (The
+    // DIS import above needs no such check: it only runs when every window counted is too big.)
     const persisted =
+      !window.degraded &&
       (fetched.complete || fetched.truncated) &&
       (await this.persist(networkCode, fetched.samples, window.dateMin, now));
 
@@ -195,6 +206,7 @@ export class GetNetworkAnalyses {
         sampleCount: fetched.samples.length,
         complete: fetched.complete,
         truncated: fetched.truncated,
+        degraded: window.degraded,
       },
     });
 
@@ -203,15 +215,16 @@ export class GetNetworkAnalyses {
       window.dateMin,
       "remote",
       fetched.samples,
-      persisted ? now : null,
+      // An empty snapshot is cached for an hour only: no browser or CDN may keep it longer.
+      persisted && fetched.samples.length > 0 ? now : null,
     );
   }
 
   private serveCached(
     networkCode: string,
-    cached: NonNullable<Awaited<ReturnType<AnalysesCachePort["read"]>>>,
+    cached: CachedNetworkAnalyses,
   ): GetNetworkAnalysesResult {
-    const stale = !isFreshAnalysisSync(cached.fetchedAt, this.now());
+    const stale = !isFreshCache(cached, this.now());
     this.reporter.report({
       level: "info",
       scope: "analyses",
@@ -223,7 +236,7 @@ export class GetNetworkAnalyses {
       cached.windowFrom,
       "cache",
       cached.samples,
-      cached.fetchedAt,
+      cached.samples.length > 0 ? cached.fetchedAt : null,
       stale,
     );
   }
@@ -249,9 +262,6 @@ export class GetNetworkAnalyses {
     windowFrom: string,
     fetchedAt: Date,
   ): Promise<boolean> {
-    if (samples.length === 0) {
-      return false;
-    }
     try {
       await this.cache.write({
         networkCode,
@@ -274,18 +284,17 @@ export class GetNetworkAnalyses {
 
   private async resolveWindow(networkCode: string, now: Date) {
     const counts: Array<{ months: number; count: number }> = [];
+    let degraded = false;
     for (const months of [...ANALYSIS_WINDOW_MONTHS].reverse()) {
-      try {
-        const count = await this.gateway.count(
-          networkCode,
-          windowFromDate(now, months),
-        );
-        counts.push({ months, count });
-        if (count > HUBEAU_ROW_SOFT_CAP) {
-          break;
-        }
-      } catch {
-        // A timed-out long window must not hide a shorter one we can fetch.
+      const count = await this.countWithRetry(networkCode, windowFromDate(now, months));
+      if (count === null) {
+        // A timed-out long window must not hide a shorter one we can fetch, but the shorter
+        // window is then only a stopgap.
+        degraded = true;
+        break;
+      }
+      counts.push({ months, count });
+      if (count > HUBEAU_ROW_SOFT_CAP) {
         break;
       }
     }
@@ -294,7 +303,31 @@ export class GetNetworkAnalyses {
       months: chosen.months,
       dateMin: windowFromDate(now, chosen.months),
       count: chosen.count,
+      degraded,
     };
+  }
+
+  /** The count of one window, asked twice at most; null if both attempts fail. */
+  private async countWithRetry(
+    networkCode: string,
+    dateMin: string,
+  ): Promise<number | null> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.gateway.count(networkCode, dateMin);
+      } catch (error) {
+        if (attempt >= COUNT_ATTEMPTS) {
+          this.reporter.report({
+            level: "error",
+            scope: "analyses",
+            event: "hubeau_count_failed",
+            cause: error,
+            context: { networkCode, dateMin, attempts: attempt },
+          });
+          return null;
+        }
+      }
+    }
   }
 
   private async tryImport(networkCode: string, dateMin: string) {
@@ -348,6 +381,15 @@ export class GetNetworkAnalyses {
       return { samples: [...merged.values()], complete: false, truncated: false };
     }
   }
+}
+
+/** Fresh for 7 days, or for an hour when the network had no sample. */
+function isFreshCache(cached: CachedNetworkAnalyses, now: Date): boolean {
+  return isFreshAnalysisSync(
+    cached.fetchedAt,
+    now,
+    cached.samples.length > 0 ? undefined : EMPTY_ANALYSIS_CACHE_TTL_MS,
+  );
 }
 
 function toResult(
