@@ -381,3 +381,58 @@ describe("compareMeasurement", () => {
     ).toBe("not_comparable");
   });
 });
+
+describe("compareMeasurement for microbial counts", () => {
+  const ecoli: ThresholdVersion = {
+    ...nitrates,
+    id: "ecoli:fr",
+    parameterId: "ecoli",
+    unit: "n/(100mL)",
+    value: 0,
+  };
+
+  it("reads <1 n/(100mL) against a limit of 0 as none detected, so compliant", () => {
+    expect(
+      compareMeasurement(
+        {
+          parameterId: "ecoli",
+          canonicalNumericValue: 1,
+          canonicalUnit: "n/(100mL)",
+          qualifier: "lt",
+          conversion: "identity",
+        },
+        ecoli,
+      ).status,
+    ).toBe("compliant");
+  });
+
+  it("keeps <2 n/(100mL) inconclusive, since one colony could be there", () => {
+    expect(
+      compareMeasurement(
+        {
+          parameterId: "ecoli",
+          canonicalNumericValue: 2,
+          canonicalUnit: "n/(100mL)",
+          qualifier: "lt",
+          conversion: "identity",
+        },
+        ecoli,
+      ).status,
+    ).toBe("below_loq");
+  });
+
+  it("keeps a chemical <LQ above a limit of 0 inconclusive", () => {
+    expect(
+      compareMeasurement(
+        {
+          parameterId: "nitrates",
+          canonicalNumericValue: 1,
+          canonicalUnit: "mg/L",
+          qualifier: "lt",
+          conversion: "identity",
+        },
+        { ...nitrates, value: 0 },
+      ).status,
+    ).toBe("below_loq");
+  });
+});

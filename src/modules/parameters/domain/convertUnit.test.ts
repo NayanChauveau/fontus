@@ -66,3 +66,18 @@ describe("convertUnit", () => {
     });
   });
 });
+
+describe("convertUnit for microbial counts", () => {
+  it("reads NPP/100mL as the same count per 100 mL as n/(100mL)", () => {
+    expect(convertUnit(3, "NPP/100mL", "n/(100mL)")).toEqual({
+      status: "converted",
+      value: 3,
+      unit: "n/(100mL)",
+    });
+    expect(convertUnit(0, "NPP/100 mL", "n/(100mL)").status).toBe("converted");
+  });
+
+  it("keeps NPP/100mL apart from unrelated units", () => {
+    expect(convertUnit(3, "NPP/100mL", "mg/L").status).toBe("not_convertible");
+  });
+});

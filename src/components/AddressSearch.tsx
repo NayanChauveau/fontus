@@ -243,7 +243,7 @@ export function AddressSearch({
               type="button"
               aria-label={messages.address.clearQuery}
               onClick={clearSelection}
-              className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              className="absolute top-1/2 right-2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-zinc-600 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             >
               <svg
                 viewBox="0 0 16 16"
@@ -269,7 +269,7 @@ export function AddressSearch({
             className="absolute z-10 mt-2 max-h-72 w-full overflow-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
           >
             {status === "loading" && (
-              <li className="px-4 py-3 text-sm text-zinc-500">
+              <li className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
                 {messages.address.searching}
               </li>
             )}
@@ -279,7 +279,7 @@ export function AddressSearch({
               </li>
             )}
             {status === "ready" && suggestions.length === 0 && (
-              <li className="px-4 py-3 text-sm text-zinc-500">
+              <li className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
                 {messages.address.noResults}
               </li>
             )}
@@ -303,7 +303,7 @@ export function AddressSearch({
                   <span className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
                     {suggestion.label}
                   </span>
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-zinc-600 dark:text-zinc-400">
                     {suggestion.city} · {suggestion.citycode}
                   </span>
                 </li>

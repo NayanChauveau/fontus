@@ -56,7 +56,7 @@ export default async function CityHubPage() {
             >
               {city.name}
             </Link>
-            <span className="text-zinc-500"> — {city.department}</span>
+            <span className="text-zinc-600 dark:text-zinc-400"> — {city.department}</span>
           </li>
         ))}
       </ul>

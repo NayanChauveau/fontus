@@ -170,7 +170,7 @@ describe("GetNetworkAnalyses", () => {
     ]);
   });
 
-  it("picks a window under the soft cap then persists the latest sample", async () => {
+  it("picks the longest window under the hard cap then persists the latest sample", async () => {
     const written: Parameters<AnalysesCachePort["write"]>[0][] = [];
     const pages: string[] = [];
     const useCase = new GetNetworkAnalyses(
@@ -215,9 +215,9 @@ describe("GetNetworkAnalyses", () => {
 
     const result = await useCase.execute(PAULIN);
 
-    expect(pages).toEqual(["033001214:2025-09-02"]);
+    expect(pages).toEqual(["033001214:2025-03-02"]);
     expect(result.source).toBe("remote");
-    expect(result.windowFrom).toBe("2025-09-02");
+    expect(result.windowFrom).toBe("2025-03-02");
     expect(result.latestSample?.conclusion).toBe(
       "Eau d'alimentation conforme.",
     );

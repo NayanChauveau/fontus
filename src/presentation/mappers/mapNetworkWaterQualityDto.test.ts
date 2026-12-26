@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { en } from "../i18n/en";
 import { mapNetworkWaterQualityDto } from "./mapNetworkWaterQualityDto";
 
 describe("mapNetworkWaterQualityDto", () => {
@@ -710,6 +711,117 @@ describe("mapNetworkWaterQualityDto", () => {
     });
 
     expect(viewModel.sourceLabel).toBe("data.gouv (SISE-Eaux DIS)");
+  });
+
+  it("names catalogue parameters and writes numbers in English with ?lang=en", () => {
+    const viewModel = mapNetworkWaterQualityDto(
+      {
+        networkCode: "069000069",
+        windowFrom: "2025-09-02",
+        source: "cache",
+        latestMeasurements: [
+          {
+            parameterCode: "8847",
+            parameterLabel: "Somme de 20 substances perfluoroalkylées (PFAS)",
+            rawText: "<0,001",
+            numericValue: 0.001,
+            qualifier: "lt",
+            unit: "µg/L",
+            sampledAt: "2026-06-30T11:59:00.000Z",
+            resolution: {
+              canonicalId: "pfas20",
+              canonicalName: "Somme PFAS-20",
+              category: "pfas",
+              displayPriority: 12,
+              canonicalUnit: "µg/L",
+              canonicalNumericValue: 0.001,
+              conversion: "identity",
+            },
+            comparisons: {
+              fr: {
+                status: "compliant",
+                kind: "legal_limit",
+                binding: true,
+                thresholdLabel: "< 0,001 / 0,1 µg/L",
+                citation: "arrêté",
+                sourceUrl: null,
+              },
+              eu: null,
+              ch: null,
+              us: null,
+              who: null,
+              strict: null,
+            },
+          },
+          {
+            parameterCode: "6276",
+            parameterLabel: "Total des pesticides analysés",
+            rawText: "1 234,5",
+            numericValue: 1234.5,
+            qualifier: "eq",
+            unit: "µg/L",
+            sampledAt: "2026-06-30T11:59:00.000Z",
+            resolution: {
+              canonicalId: "pesticides_total",
+              canonicalName: "Pesticides (total analysé)",
+              category: "pesticides",
+              displayPriority: 51,
+              canonicalUnit: "µg/L",
+              canonicalNumericValue: 1234.5,
+              conversion: "identity",
+            },
+          },
+        ],
+        latestSample: null,
+      },
+      { messages: en, dateLocale: "en-GB" },
+    );
+
+    const pfas20 = viewModel.priorityMeasurements.find(
+      (row) => row.canonicalId === "pfas20",
+    );
+    const pesticides = viewModel.priorityMeasurements.find(
+      (row) => row.canonicalId === "pesticides_total",
+    );
+    expect(pfas20?.parameterLabel).toBe("PFAS-20 sum");
+    expect(pfas20?.valueLabel).toBe("<0.001 µg/L");
+    expect(pfas20?.fr?.thresholdLabel).toBe("< 0.001 / 0.1 µg/L");
+    expect(pesticides?.parameterLabel).toBe("Pesticides (total analysed)");
+    expect(pesticides?.valueLabel).toBe("1,234.5 µg/L");
+    const heroes = viewModel.familySummaries.map((family) => family.heroLabel);
+    expect(heroes).toContain("PFAS-20 sum · <0.001 µg/L");
+  });
+
+  it("keeps French labels and commas in French", () => {
+    const viewModel = mapNetworkWaterQualityDto({
+      networkCode: "069000069",
+      windowFrom: "2025-09-02",
+      source: "cache",
+      latestMeasurements: [
+        {
+          parameterCode: "6276",
+          parameterLabel: "Total des pesticides analysés",
+          rawText: "0,05",
+          numericValue: 0.05,
+          qualifier: "eq",
+          unit: "µg/L",
+          sampledAt: "2026-06-30T11:59:00.000Z",
+          resolution: {
+            canonicalId: "pesticides_total",
+            canonicalName: "Pesticides (total analysé)",
+            category: "pesticides",
+            displayPriority: 51,
+            canonicalUnit: "µg/L",
+            canonicalNumericValue: 0.05,
+            conversion: "identity",
+          },
+        },
+      ],
+      latestSample: null,
+    });
+    const row = viewModel.priorityMeasurements[0];
+    expect(row?.parameterLabel).toBe("Pesticides (total analysé)");
+    expect(row?.valueLabel).toBe("0,05 µg/L");
   });
 });
 
