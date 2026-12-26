@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HubeauBusyError } from "@/shared/infrastructure/http/createHubeauLimiter";
 import { createHubeauResultatsDisGateway } from "./createHubeauResultatsDisGateway";
 
 describe("createHubeauResultatsDisGateway", () => {
@@ -99,5 +100,14 @@ describe("createHubeauResultatsDisGateway", () => {
     await expect(http.listPage("033001214", "2025-09-02")).rejects.toThrow(
       "HUBEAU_HTTP_500",
     );
+  });
+
+  it("passes a request the Hub’Eau limiter refused through as is", async () => {
+    const busy = new HubeauBusyError("queue_full", 10);
+    const gateway = createHubeauResultatsDisGateway(async () => {
+      throw busy;
+    });
+
+    await expect(gateway.count("033001214", "2025-09-02")).rejects.toBe(busy);
   });
 });

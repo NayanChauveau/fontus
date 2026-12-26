@@ -1,17 +1,18 @@
 import { parseHubeauUrl } from "@/shared/infrastructure/http/assertHubeauUrl";
+import { HubeauBusyError } from "@/shared/infrastructure/http/createHubeauLimiter";
+import { hubeauFetch } from "@/shared/infrastructure/http/hubeauFetch";
 import type { ResultatsDisGatewayPort } from "../../application/ports/ResultatsDisGatewayPort";
 import { parseResultatsDisResponse } from "./parseResultatsDisResponse";
 
 const HUBEAU_RESULTATS_DIS_URL =
   "https://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis";
 
-const REQUEST_TIMEOUT_MS = 20_000;
 const PAGE_SIZE = 1000;
 
 export type HttpGet = (url: URL, init: RequestInit) => Promise<Response>;
 
 export function createHubeauResultatsDisGateway(
-  httpGet: HttpGet = fetch,
+  httpGet: HttpGet = hubeauFetch,
 ): ResultatsDisGatewayPort {
   return {
     async count(networkCode, dateMin) {
@@ -47,13 +48,15 @@ async function getJson(httpGet: HttpGet, url: URL): Promise<unknown> {
   try {
     response = await httpGet(url, {
       cache: "no-store",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: {
         Accept: "application/json",
         "User-Agent": "fontus/0.1 (https://fontus.fr)",
       },
     });
   } catch (error) {
+    if (error instanceof HubeauBusyError) {
+      throw error;
+    }
     throw new Error("HUBEAU_REQUEST_FAILED", { cause: error });
   }
 

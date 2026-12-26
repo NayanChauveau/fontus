@@ -1,3 +1,4 @@
+import { findHubeauBusy } from "@/shared/infrastructure/http/createHubeauLimiter";
 import type { ListDistributionNetworksResultDto } from "@/application/dtos/DistributionNetworkDto";
 import {
   ApplicationError,
@@ -32,6 +33,12 @@ export function createNetworkPortAdapter(
         // RATE_LIMITED from beforeRemoteFetch must stay a 429, not a 503.
         if (isApplicationError(error)) {
           throw error;
+        }
+        const busy = findHubeauBusy(error);
+        if (busy) {
+          throw new ApplicationError("HUBEAU_BUSY", error, {
+            retryAfterSeconds: busy.retryAfterSeconds,
+          });
         }
         throw new ApplicationError("NETWORKS_UNAVAILABLE", error);
       }
