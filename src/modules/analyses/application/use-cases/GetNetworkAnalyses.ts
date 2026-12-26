@@ -20,6 +20,11 @@ import {
 } from "../ports/DisImportPort";
 import type { ResultatsDisGatewayPort } from "../ports/ResultatsDisGatewayPort";
 
+/**
+ * Bound on one crawl: 20 pages of 1 000 rows, i.e. HUBEAU_ROW_HARD_CAP. Hub’Eau
+ * can announce far more rows than a network has and keep offering a next
+ * page; the crawl stops here whatever `count` and `next` say.
+ */
 const MAX_PAGES = 20;
 
 export type AnalysesErrorReporter = {
@@ -126,7 +131,9 @@ export class GetNetworkAnalyses {
     }
 
     const fetched = await this.fetchAllPages(networkCode, window.dateMin);
-    if (fetched.complete) {
+    // A crawl cut by the page cap is cached too: the next visit would only get
+    // the same pages again. A crawl cut by an error is not, so it is retried.
+    if (fetched.complete || fetched.truncated) {
       await this.persist(networkCode, fetched.samples, window.dateMin, now);
     }
 
@@ -138,6 +145,8 @@ export class GetNetworkAnalyses {
         networkCode,
         windowFrom: window.dateMin,
         sampleCount: fetched.samples.length,
+        complete: fetched.complete,
+        truncated: fetched.truncated,
       },
     });
 
@@ -250,24 +259,36 @@ export class GetNetworkAnalyses {
   private async fetchAllPages(
     networkCode: string,
     dateMin: string,
-  ): Promise<{ samples: AnalysisSample[]; complete: boolean }> {
+  ): Promise<{
+    samples: AnalysisSample[];
+    complete: boolean;
+    truncated: boolean;
+  }> {
     const merged = new Map<string, AnalysisSample>();
     let next: string | undefined;
+    let page = 0;
     try {
-      for (let page = 0; page < MAX_PAGES; page += 1) {
+      for (; page < MAX_PAGES; page += 1) {
         const result = await this.gateway.listPage(networkCode, dateMin, next);
         mergeSamples(merged, result.samples);
         if (!result.next) {
-          return { samples: [...merged.values()], complete: true };
+          return { samples: [...merged.values()], complete: true, truncated: false };
         }
         next = result.next;
       }
-      return { samples: [...merged.values()], complete: false };
+      return { samples: [...merged.values()], complete: false, truncated: true };
     } catch (error) {
       if (merged.size === 0) {
         throw error;
       }
-      return { samples: [...merged.values()], complete: false };
+      this.reporter.report({
+        level: "error",
+        scope: "analyses",
+        event: "hubeau_page_failed",
+        cause: error,
+        context: { networkCode, pagesFetched: page },
+      });
+      return { samples: [...merged.values()], complete: false, truncated: false };
     }
   }
 }
