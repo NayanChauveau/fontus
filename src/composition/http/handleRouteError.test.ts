@@ -49,6 +49,23 @@ describe("handleRouteError", () => {
     expect(unexpectedApp.status).toBe(500);
   });
 
+  it("answers HUBEAU_BUSY with a 503 and a Retry-After", async () => {
+    const { handleRouteError } = await import("./handleRouteError");
+    const busy = handleRouteError(
+      new ApplicationError("HUBEAU_BUSY", undefined, { retryAfterSeconds: 42 }),
+      { scope: "analyses", event: "quality_unavailable" },
+    );
+    expect(busy.status).toBe(503);
+    expect(busy.headers.get("Retry-After")).toBe("42");
+    expect(await busy.json()).toEqual({ error: "HUBEAU_BUSY" });
+
+    const noDelay = handleRouteError(new ApplicationError("HUBEAU_BUSY"), {
+      scope: "network",
+      event: "networks_unavailable",
+    });
+    expect(noDelay.headers.get("Retry-After")).toBe("30");
+  });
+
   it("reports then returns 500 for an unexpected error", async () => {
     const { handleRouteError } = await import("./handleRouteError");
     const boom = new Error("boom postgres://secret.example/db");

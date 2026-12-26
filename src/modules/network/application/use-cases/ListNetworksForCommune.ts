@@ -24,7 +24,13 @@ export type ListNetworksForCommuneResult = {
   stale?: boolean;
 };
 
+type CachedYear = Awaited<ReturnType<NetworkCachePort["read"]>>;
+type Links = Awaited<ReturnType<CommunesUdiGatewayPort["listByCommune"]>>;
+
 export class ListNetworksForCommune {
+  /** One Hub’Eau lookup at a time per commune: concurrent requests share it. */
+  private readonly inflight = new Map<string, Promise<ListNetworksForCommuneResult>>();
+
   constructor(
     private readonly gateway: CommunesUdiGatewayPort,
     private readonly cache: NetworkCachePort,
@@ -38,33 +44,97 @@ export class ListNetworksForCommune {
     const communeCode = resolveCommuneInsee(citycode);
     const now = this.now();
     const year = now.getUTCFullYear();
+    const previousYear = year - 1;
+
+    const current = await this.read(communeCode, year);
+    const previous = await this.read(communeCode, previousYear);
+    const currentFreshEmpty =
+      current !== null &&
+      current.links.length === 0 &&
+      isFreshEmptyYear(current.fetchedAt, now);
 
     if (!options.refresh) {
-      const cachedCurrent = await this.readAny(communeCode, year);
-      if (cachedCurrent && cachedCurrent.links.length > 0) {
+      // Any list already in Postgres answers at once, even an old one: the page shows it and asks
+      // for a refresh in the background. In January this is last year's list, until Hub’Eau
+      // publishes the new year's.
+      if (current && current.links.length > 0) {
         return this.requireNetworks(
-          cachedCurrent.links,
+          current.links,
           "cache",
-          !isFreshSync(cachedCurrent.fetchedAt, now),
+          !isFreshSync(current.fetchedAt, now),
         );
       }
-    }
-
-    const cachedCurrent = await this.readFresh(communeCode, year, now);
-    if (cachedCurrent && cachedCurrent.links.length > 0) {
-      return this.requireNetworks(cachedCurrent.links, "cache");
-    }
-
-    let admitted = false;
-    const admit = async () => {
-      if (!admitted) {
-        admitted = true;
-        await options.beforeRemoteFetch?.();
+      if (previous && previous.links.length > 0) {
+        const settled = currentFreshEmpty && isFreshSync(previous.fetchedAt, now);
+        return this.requireNetworks(previous.links, "cache", !settled);
       }
+    }
+
+    const freshCurrent = fresh(current, now);
+    if (freshCurrent && freshCurrent.links.length > 0) {
+      return this.requireNetworks(freshCurrent.links, "cache");
+    }
+    const freshPrevious = fresh(previous, now);
+    if (freshCurrent && freshPrevious) {
+      // This year is known empty and last year is up to date: nothing to ask Hub’Eau.
+      if (freshPrevious.links.length > 0) {
+        return this.requireNetworks(freshPrevious.links, "cache");
+      }
+      throw new Error("NO_DISTRIBUTION_NETWORK");
+    }
+
+    const fallback = () => {
+      const cached = [current, previous].find((entry) => entry && entry.links.length > 0);
+      return cached ? this.requireNetworks(cached.links, "cache", true) : null;
     };
 
-    if (!cachedCurrent) {
-      await admit();
+    try {
+      const running = this.inflight.get(communeCode);
+      if (running) {
+        return await running;
+      }
+
+      // Outside the shared lookup: a caller over its quota fails alone, and requests joining a
+      // lookup already running do not wait on its quota.
+      await options.beforeRemoteFetch?.();
+
+      const started = this.inflight.get(communeCode);
+      if (started) {
+        return await started;
+      }
+      const pending = this.lookUp(
+        communeCode,
+        year,
+        freshCurrent,
+        freshPrevious,
+        now,
+      ).finally(() => {
+        this.inflight.delete(communeCode);
+      });
+      this.inflight.set(communeCode, pending);
+      return await pending;
+    } catch (error) {
+      // Hub’Eau down, too busy, or the quota spent: a list already in Postgres, even an old one or
+      // last year's, beats an error page.
+      if (error instanceof Error && error.message === "NO_DISTRIBUTION_NETWORK") {
+        throw error;
+      }
+      const cached = fallback();
+      if (cached) {
+        return cached;
+      }
+      throw error;
+    }
+  }
+
+  private async lookUp(
+    communeCode: string,
+    year: number,
+    freshCurrent: CachedYear,
+    freshPrevious: CachedYear,
+    now: Date,
+  ): Promise<ListNetworksForCommuneResult> {
+    if (!freshCurrent) {
       const remoteCurrent = await this.gateway.listByCommune(communeCode, year);
       await this.persist(communeCode, year, remoteCurrent, now);
       if (remoteCurrent.length > 0) {
@@ -72,14 +142,11 @@ export class ListNetworksForCommune {
       }
     }
 
-    const previousYear = year - 1;
-    const cachedPrevious = await this.readFresh(communeCode, previousYear, now);
-    if (cachedPrevious && cachedPrevious.links.length > 0) {
-      return this.requireNetworks(cachedPrevious.links, "cache");
+    if (freshPrevious && freshPrevious.links.length > 0) {
+      return this.requireNetworks(freshPrevious.links, "cache");
     }
-
-    if (!cachedPrevious) {
-      await admit();
+    if (!freshPrevious) {
+      const previousYear = year - 1;
       const remotePrevious = await this.gateway.listByCommune(
         communeCode,
         previousYear,
@@ -93,31 +160,9 @@ export class ListNetworksForCommune {
     throw new Error("NO_DISTRIBUTION_NETWORK");
   }
 
-  private async readAny(citycode: string, year: number) {
+  private async read(citycode: string, year: number): Promise<CachedYear> {
     try {
       return await this.cache.read(citycode, year);
-    } catch {
-      return null;
-    }
-  }
-
-  private async readFresh(
-    citycode: string,
-    year: number,
-    now: Date,
-  ) {
-    try {
-      const cached = await this.cache.read(citycode, year);
-      if (!cached) {
-        return null;
-      }
-      if (cached.links.length === 0) {
-        return isFreshEmptyYear(cached.fetchedAt, now) ? cached : null;
-      }
-      if (!isFreshSync(cached.fetchedAt, now)) {
-        return null;
-      }
-      return cached;
     } catch {
       return null;
     }
@@ -126,7 +171,7 @@ export class ListNetworksForCommune {
   private async persist(
     citycode: string,
     year: number,
-    links: Awaited<ReturnType<CommunesUdiGatewayPort["listByCommune"]>>,
+    links: Links,
     fetchedAt: Date,
   ) {
     try {
@@ -143,7 +188,7 @@ export class ListNetworksForCommune {
   }
 
   private requireNetworks(
-    links: Awaited<ReturnType<CommunesUdiGatewayPort["listByCommune"]>>,
+    links: Links,
     source: "cache" | "remote",
     stale = false,
   ): ListNetworksForCommuneResult {
@@ -167,4 +212,16 @@ export class ListNetworksForCommune {
       stale,
     };
   }
+}
+
+/** A cached year still within its time to live: 7 days for a list, 24 hours for an empty year. */
+function fresh(cached: CachedYear, now: Date): CachedYear {
+  if (!cached) {
+    return null;
+  }
+  const isFresh =
+    cached.links.length === 0
+      ? isFreshEmptyYear(cached.fetchedAt, now)
+      : isFreshSync(cached.fetchedAt, now);
+  return isFresh ? cached : null;
 }

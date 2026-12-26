@@ -339,6 +339,24 @@ describe("DistributionNetworkList", () => {
     vi.unstubAllGlobals();
   });
 
+  it("says Hub’Eau is busy and offers to retry when the server refuses to call it", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ error: "HUBEAU_BUSY" }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json(exact));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DistributionNetworkList citycode="33063" />);
+    await waitFor(() => {
+      expect(screen.getByText(/Hub’Eau.*saturé ou indisponible/)).toBeTruthy();
+    });
+    expect(screen.queryByText(/Recherche des réseaux/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+    await waitFor(() => {
+      expect(screen.getByText("PAULIN")).toBeTruthy();
+    });
+    vi.unstubAllGlobals();
+  });
+
   it("ignores abort errors", async () => {
     vi.stubGlobal(
       "fetch",

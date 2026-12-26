@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApplicationError } from "@/application/errors/ApplicationError";
+import { HubeauBusyError } from "@/shared/infrastructure/http/createHubeauLimiter";
 import { createAnalysesPortAdapter } from "./createAnalysesPortAdapter";
 
 const sample = {
@@ -132,5 +133,20 @@ describe("createAnalysesPortAdapter", () => {
     });
 
     await expect(adapter.getByNetworkCode("033001214")).rejects.toBe(limited);
+  });
+
+  it("turns a Hub’Eau limiter refusal into HUBEAU_BUSY with its retry delay", async () => {
+    const adapter = createAnalysesPortAdapter({
+      getNetworkAnalyses: {
+        async execute() {
+          throw new HubeauBusyError("budget_exhausted", 17);
+        },
+      } as never,
+    });
+
+    await expect(adapter.getByNetworkCode("033001214")).rejects.toMatchObject({
+      code: "HUBEAU_BUSY",
+      retryAfterSeconds: 17,
+    });
   });
 });

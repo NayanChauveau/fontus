@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
+import { isHubeauBusy } from "@/components/fetchJson";
 import { fetchNetworkQuality } from "@/components/fetchNetworkQuality";
 import { intlLocale } from "@/presentation/i18n/messages";
 import { useLocale, useMessages } from "@/presentation/i18n/useLocale";
@@ -61,5 +62,10 @@ export function useNetworkQuality(networkCode: string) {
     status,
     viewModel,
     revalidating: Boolean(data) && query.isFetching,
+    /** The server refused to call Hub’Eau (busy or failing): say so rather than a generic error. */
+    hubeauBusy: status === "unavailable" && isHubeauBusy(query.error),
+    retry: () => {
+      void query.refetch();
+    },
   };
 }

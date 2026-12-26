@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HubeauBusyError } from "@/shared/infrastructure/http/createHubeauLimiter";
 import { createHubeauCommunesUdiGateway } from "./createHubeauCommunesUdiGateway";
 
 describe("createHubeauCommunesUdiGateway", () => {
@@ -80,6 +81,18 @@ describe("createHubeauCommunesUdiGateway", () => {
     await expect(http.listByCommune("33063", 2026)).rejects.toThrow(
       "HUBEAU_HTTP_500",
     );
+  });
+
+  it("neither retries nor hides a request the Hub’Eau limiter refused", async () => {
+    let calls = 0;
+    const busy = new HubeauBusyError("budget_exhausted", 30);
+    const gateway = createHubeauCommunesUdiGateway(async () => {
+      calls += 1;
+      throw busy;
+    });
+
+    await expect(gateway.listByCommune("33063", 2026)).rejects.toBe(busy);
+    expect(calls).toBe(1);
   });
 
   it("retries a dropped request once", async () => {
