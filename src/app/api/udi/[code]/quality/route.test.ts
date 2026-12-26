@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApplicationError } from "@/application/errors/ApplicationError";
 
 const execute = vi.fn();
+const cacheVersion = vi.fn();
 const reportError = vi.fn();
 const consumeRateLimit =
   vi.fn<
@@ -10,7 +11,7 @@ const consumeRateLimit =
 
 vi.mock("@/composition/bootstrap", () => ({
   ensureApplication: () => ({
-    getNetworkWaterQualityUseCase: { execute },
+    getNetworkWaterQualityUseCase: { execute, cacheVersion },
     reportError,
     consumeRateLimit,
   }),
@@ -19,6 +20,8 @@ vi.mock("@/composition/bootstrap", () => ({
 describe("GET /api/udi/:code/quality", () => {
   beforeEach(() => {
     execute.mockReset();
+    cacheVersion.mockReset();
+    cacheVersion.mockResolvedValue(null);
     reportError.mockReset();
     consumeRateLimit.mockReset();
     consumeRateLimit.mockResolvedValue(true);
@@ -93,6 +96,170 @@ describe("GET /api/udi/:code/quality", () => {
     );
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "UNEXPECTED" });
+  });
+
+  describe("caching", () => {
+    const NOW = new Date("2026-09-02T08:00:00.000Z");
+    const FETCHED_AT = "2026-09-02T07:00:00.000Z";
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    function cached(overrides: Record<string, unknown> = {}) {
+      return {
+        networkCode: "",
+        windowFrom: "2025-09-02",
+        source: "cache",
+        stale: false,
+        fetchedAt: FETCHED_AT,
+        latestSample: null,
+        latestMeasurements: [],
+        parameterHistories: [],
+        ...overrides,
+      };
+    }
+
+    function version(overrides: Record<string, unknown> = {}) {
+      return {
+        fetchedAt: FETCHED_AT,
+        windowFrom: "2025-09-02",
+        stale: false,
+        ...overrides,
+      };
+    }
+
+    async function get(code: string, init: RequestInit = {}, query = "") {
+      const { GET } = await import("./route");
+      return GET(
+        new Request(`http://localhost/api/udi/${code}/quality${query}`, init),
+        { params: Promise.resolve({ code }) },
+      );
+    }
+
+    it("lets browsers and shared caches keep a fresh cached answer", async () => {
+      execute.mockResolvedValue(cached({ networkCode: "035000001" }));
+      const response = await get("035000001");
+
+      expect(response.headers.get("cache-control")).toBe(
+        "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600",
+      );
+      expect(response.headers.get("etag")).toMatch(/^W\/"[\w-]+"$/);
+      expect(response.headers.get("content-type")).toBe("application/json");
+      expect((await response.json()).networkCode).toBe("035000001");
+    });
+
+    it("serves the answer already built while the Postgres cache is unchanged", async () => {
+      execute.mockResolvedValue(cached({ networkCode: "035000002" }));
+      const first = await get("035000002");
+      cacheVersion.mockResolvedValue(version());
+      const second = await get("035000002");
+
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(cacheVersion).toHaveBeenLastCalledWith("035000002");
+      expect(await second.text()).toBe(await first.text());
+      expect(second.headers.get("etag")).toBe(first.headers.get("etag"));
+      expect(second.headers.get("cache-control")).toBe(
+        first.headers.get("cache-control"),
+      );
+    });
+
+    it("builds the answer again once the Postgres cache changes", async () => {
+      execute.mockResolvedValue(cached({ networkCode: "035000003" }));
+      await get("035000003");
+      cacheVersion.mockResolvedValue(
+        version({ fetchedAt: "2026-09-02T07:30:00.000Z" }),
+      );
+      execute.mockResolvedValue(
+        cached({ networkCode: "035000003", fetchedAt: "2026-09-02T07:30:00.000Z" }),
+      );
+      await get("035000003");
+      cacheVersion.mockResolvedValue(
+        version({ fetchedAt: "2026-09-02T07:30:00.000Z", stale: true }),
+      );
+      await get("035000003");
+
+      expect(execute).toHaveBeenCalledTimes(3);
+    });
+
+    it("answers 304 to a browser that already holds this answer", async () => {
+      execute.mockResolvedValue(cached({ networkCode: "035000004" }));
+      const first = await get("035000004");
+      const etag = first.headers.get("etag")!;
+      cacheVersion.mockResolvedValue(version());
+
+      const revalidated = await get("035000004", {
+        headers: { "if-none-match": `"other", ${etag}` },
+      });
+      expect(revalidated.status).toBe(304);
+      expect(await revalidated.text()).toBe("");
+      expect(revalidated.headers.get("etag")).toBe(etag);
+      expect(revalidated.headers.get("cache-control")).toBe(
+        first.headers.get("cache-control"),
+      );
+
+      const strongForm = await get("035000004", {
+        headers: { "if-none-match": etag.replace(/^W\//, "") },
+      });
+      expect(strongForm.status).toBe(304);
+
+      const changed = await get("035000004", {
+        headers: { "if-none-match": 'W/"old"' },
+      });
+      expect(changed.status).toBe(200);
+    });
+
+    it("has a stale answer revalidated every time", async () => {
+      execute.mockResolvedValue(
+        cached({
+          networkCode: "035000005",
+          stale: true,
+          fetchedAt: "2026-08-01T00:00:00.000Z",
+        }),
+      );
+      const response = await get("035000005");
+      expect(response.headers.get("cache-control")).toBe("public, no-cache");
+    });
+
+    it("keeps no copy of a refresh, and builds it from the use case", async () => {
+      execute.mockResolvedValue(cached({ networkCode: "035000006" }));
+      await get("035000006");
+      cacheVersion.mockResolvedValue(version());
+
+      const refreshed = await get("035000006", {}, "?refresh=1");
+      expect(refreshed.headers.get("cache-control")).toBe("private, no-store");
+      expect(refreshed.headers.get("etag")).toBeNull();
+      expect(execute).toHaveBeenCalledTimes(2);
+    });
+
+    it("never keeps a fallback answer, in memory or in a cache", async () => {
+      execute.mockResolvedValue(
+        cached({ networkCode: "035000007", degraded: true, comparisonFailed: true }),
+      );
+      const first = await get("035000007");
+      cacheVersion.mockResolvedValue(version());
+      await get("035000007");
+
+      expect(first.headers.get("cache-control")).toBe("no-store");
+      expect(execute).toHaveBeenCalledTimes(2);
+      expect(await first.json()).not.toHaveProperty("degraded");
+    });
+
+    it("does not keep an answer fetched from Hub’Eau in memory", async () => {
+      execute.mockResolvedValue(
+        cached({ networkCode: "035000008", source: "remote" }),
+      );
+      await get("035000008");
+      cacheVersion.mockResolvedValue(version());
+      await get("035000008");
+
+      expect(execute).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe("quota on Hub’Eau calls", () => {
