@@ -13,6 +13,10 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock("@/composition/readCachedNetworks", () => ({
+  readCachedNetworks: async () => null,
+}));
+
 vi.mock("@/components/AddressSearch", () => ({
   AddressSearch: () => <div>address-search</div>,
 }));
@@ -76,6 +80,8 @@ describe("city page", () => {
         url: "/eau-robinet/toulouse",
       },
       twitter: {
+        // The city's own share image is 1200x630: the large card shows it whole.
+        card: "summary_large_image",
         title: "Qualité de l’eau du robinet à Toulouse",
       },
     });

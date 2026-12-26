@@ -5,6 +5,7 @@ import {
   hasShareQueryParams,
   parseSharePath,
   parseShareSearch,
+  networkShareUrl,
   pathForShare,
 } from "./shareSearch";
 
@@ -154,5 +155,19 @@ describe("shareSearch", () => {
     expect(parseSharePath("/")).toBeNull();
     expect(parseSharePath("/eau-robinet/unknown")).toBeNull();
   });
-});
 
+  it("builds the absolute, address-free link of the network shown", () => {
+    expect(networkShareUrl({ citycode: "35238", networkCode: "035004230" })).toBe(
+      "https://fontus.fr/eau-robinet/rennes/035004230",
+    );
+    expect(networkShareUrl({ citycode: "35238", networkCode: null })).toBe(
+      "https://fontus.fr/eau-robinet/rennes",
+    );
+    expect(networkShareUrl({ citycode: "2A004", networkCode: "020000123" })).toBe(
+      "https://fontus.fr/?insee=2A004&udi=020000123",
+    );
+    expect(networkShareUrl({ citycode: "nope", networkCode: "035004230" })).toBe(
+      "https://fontus.fr/",
+    );
+  });
+});

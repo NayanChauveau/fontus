@@ -1,11 +1,18 @@
 "use client";
 
+import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { LoadingStatus } from "@/components/LoadingStatus";
 import { useNetworkQuality } from "@/components/useNetworkQuality";
 import { NetworkAnalysesResults } from "@/components/NetworkAnalysesResults";
 import { useMessages } from "@/presentation/i18n/useLocale";
 
-export function NetworkAnalyses({ networkCode }: { networkCode: string }) {
+export function NetworkAnalyses({
+  networkCode,
+  shareUrl,
+}: {
+  networkCode: string;
+  shareUrl?: string;
+}) {
   const messages = useMessages();
   const { status, viewModel, revalidating } = useNetworkQuality(networkCode);
 
@@ -15,9 +22,12 @@ export function NetworkAnalyses({ networkCode }: { networkCode: string }) {
       aria-live="polite"
       className="min-w-0 overflow-x-hidden rounded-xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-800 dark:bg-zinc-900"
     >
-      <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-        {messages.analyses.title}
-      </h3>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+          {messages.analyses.title}
+        </h3>
+        {shareUrl && <CopyLinkButton url={shareUrl} />}
+      </div>
       {revalidating && (
         <p className="mt-2 text-xs text-zinc-500">{messages.analyses.updating}</p>
       )}

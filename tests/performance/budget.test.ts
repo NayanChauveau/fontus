@@ -54,6 +54,12 @@ test("the budget is the one agreed for every site (P10)", () => {
   }
 });
 
+test("the city page meets the general budget, with no exception (ruling P10a closed)", () => {
+  const city = pages.find((page) => page.path === "/eau-robinet/paris");
+  assert.ok(city);
+  assert.equal(city.exceptions, undefined);
+});
+
 test("a page within budget has no violation", () => {
   assert.deepEqual(violations(measure(lhr()), { path: "/fr" }), []);
 });
