@@ -217,3 +217,19 @@ test("language switch applies and survives a reload", async ({ page }) => {
   await page.getByRole("radio", { name: "Français" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
 });
+
+test("a ?lang= link opens the site in that language and keeps it", async ({ page }) => {
+  // A visitor who had chosen French follows the Show HN link.
+  await open(page, "/faq");
+  await page.getByRole("radio", { name: "Français" }).click();
+  await open(page, "/?lang=en");
+  await expect(page).toHaveTitle(/Tap water quality in France/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("radio", { name: "English" })).toBeChecked();
+  await open(page, "/faq");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await open(page, "/?lang=fr");
+  await expect(page).toHaveTitle(/Qualité de l’eau du robinet en France/);
+  await open(page, "/?lang=de");
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+});
