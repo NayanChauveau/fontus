@@ -40,7 +40,8 @@ export default defineConfig({
   webServer: {
     command: "node server.js",
     cwd: ".next/standalone",
-    url: `${origin}/api/ready`,
+    // Not /api/ready: it waits for Postgres, which the browser tests do not run.
+    url: `${origin}/robots.txt`,
     env: { PORT: port, HOSTNAME: "127.0.0.1", NODE_ENV: "production" },
     reuseExistingServer: false,
     timeout: 60_000,

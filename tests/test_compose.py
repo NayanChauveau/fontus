@@ -3,8 +3,9 @@
 During the cutover the old container (project eau-robinet) and the new one (fontus-prod) serve
 side by side under the same router and service names: Traefik only merges them if both declare
 exactly the same labels. TODAY_LABELS is `docker compose config` of the pre-kit compose file
-(commit af35d21) with TRAEFIK_HOST=fontus.fr; the kit's render (compose file plus the www
-override release.py writes) must equal it.
+(commit af35d21) with TRAEFIK_HOST=fontus.fr, plus the edge throttling middlewares added for the
+launch (fontus-ratelimit, fontus-inflight); the kit's render (compose file plus the www override
+release.py writes) must equal it. Router and service names never change.
 """
 import importlib.util
 import json
@@ -47,7 +48,11 @@ TODAY_LABELS = {
     'traefik.http.routers.fontus-www.service': 'fontus',
     'traefik.http.routers.fontus-www.tls.certresolver': 'le',
     'traefik.http.routers.fontus.entrypoints': 'websecure',
-    'traefik.http.routers.fontus.middlewares': 'fontus-retry',
+    'traefik.http.middlewares.fontus-inflight.inflightreq.amount': '100',
+    'traefik.http.middlewares.fontus-ratelimit.ratelimit.average': '50',
+    'traefik.http.middlewares.fontus-ratelimit.ratelimit.burst': '300',
+    'traefik.http.middlewares.fontus-ratelimit.ratelimit.period': '1s',
+    'traefik.http.routers.fontus.middlewares': 'fontus-ratelimit,fontus-inflight,fontus-retry',
     'traefik.http.routers.fontus.rule': 'Host(`fontus.fr`)',
     'traefik.http.routers.fontus.tls.certresolver': 'le',
     'traefik.http.services.fontus.loadbalancer.healthcheck.interval': '1s',
@@ -101,8 +106,15 @@ class RenderedComposeTest(unittest.TestCase):
         self.assertEqual(environment['DATABASE_URL'], site_config.database_url(SITE, 'p' * 32))
         self.assertEqual(environment['SENTRY_DSN'], 'https://key@sentry.example.org/1')
         self.assertEqual((environment['DATABASE_POOL_MAX'], environment['DATABASE_SSL'], environment['NODE_ENV']),
-                         ('5', '0', 'production'))
+                         ('10', '0', 'production'))
         self.assertEqual(self.services['web']['image'], INPUTS['WEB_IMAGE'])
+
+    def test_docker_healthcheck_reads_readiness_not_the_database_check(self):
+        # /api/health queries Postgres: a slow database would mark the container unhealthy and
+        # Traefik would drop the site. /api/ready only waits for Postgres once, at startup.
+        test = ' '.join(self.services['web']['healthcheck']['test'])
+        self.assertIn('/api/ready', test)
+        self.assertNotIn('/api/health', test)
 
     def test_services_and_networks(self):
         self.assertEqual(set(self.services), {'web', 'postgres', 'migrate', 'data-check'})

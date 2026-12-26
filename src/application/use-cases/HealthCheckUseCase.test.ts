@@ -11,7 +11,6 @@ describe("HealthCheckUseCase", () => {
       status: "ok",
       postgres: true,
       schema: true,
-      detail: null,
       checkedAt: "2026-09-02T08:00:00.000Z",
     });
   });
@@ -41,7 +40,7 @@ describe("HealthCheckUseCase", () => {
     expect(result.status).toBe("error");
     expect(result.postgres).toBe(false);
     expect(result.schema).toBe(false);
-    expect(result.detail).toContain("refused");
+    expect(result).not.toHaveProperty("detail");
     expect(reported).toEqual(["postgres_unhealthy"]);
   });
 
@@ -73,7 +72,7 @@ describe("HealthCheckUseCase", () => {
       postgres: true,
       schema: false,
     });
-    expect(result.detail).toContain("udis");
+    expect(result).not.toHaveProperty("detail");
     expect(reported).toEqual([
       { event: "schema_missing", code: "schema_missing" },
     ]);
@@ -99,21 +98,36 @@ describe("HealthCheckUseCase", () => {
     expect(result.status).toBe("error");
     expect(result.postgres).toBe(false);
     expect(result.schema).toBe(false);
-    expect(result.detail).toBe("connection refused");
+    expect(result).not.toHaveProperty("detail");
     expect(result.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(reported).toEqual(["postgres_unreachable"]);
   });
 
-  it("uses a fallback detail when the thrown cause is not an Error", async () => {
+  it("keeps the failure detail in the logs, never in the public answer", async () => {
+    const contexts: unknown[] = [];
     const { ports } = createFakeApplicationPorts({
       health: {
         async ping() {
-          throw "down";
+          return {
+            ok: false,
+            postgres: true,
+            schema: false,
+            detail: "Table udis is missing.",
+            at: new Date("2026-09-02T08:00:00.000Z"),
+          };
+        },
+      },
+      observability: {
+        report(event) {
+          contexts.push(event.context);
         },
       },
     });
 
     const result = await new HealthCheckUseCase(ports).execute();
-    expect(result.detail).toBe("Postgres did not answer.");
+    expect(JSON.stringify(result)).not.toContain("udis");
+    expect(contexts).toEqual([
+      { postgres: true, schema: false, detail: "Table udis is missing." },
+    ]);
   });
 });
