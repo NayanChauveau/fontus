@@ -1,6 +1,8 @@
 import type { Messages } from "./en";
+import { parameterNamesFr } from "./parameterNamesFr";
 
 export const fr = {
+  parameterNames: parameterNamesFr,
   home: {
     title: "Fontus",
     metaTitle: "Qualité de l’eau du robinet en France",

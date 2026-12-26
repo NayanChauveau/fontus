@@ -145,7 +145,7 @@ export function DistributionNetworkList({
           {messages.networks.title}
         </h3>
         {revalidating && (
-          <p className="mt-2 text-xs text-zinc-500">{messages.networks.updating}</p>
+          <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{messages.networks.updating}</p>
         )}
 
         {status === "loading" && (
@@ -222,7 +222,7 @@ function NetworkResults({
           {viewModel.confidenceLabel}
         </span>
         {viewModel.year > 0 && (
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">
             {messages.networks.year} {viewModel.year}
           </span>
         )}
@@ -232,7 +232,7 @@ function NetworkResults({
         {viewModel.disclaimer}
       </p>
       {viewModel.hiddenNote && (
-        <p className="text-xs text-zinc-500">{viewModel.hiddenNote}</p>
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">{viewModel.hiddenNote}</p>
       )}
 
       {needsChoice && <HowToFindNetwork />}
@@ -319,7 +319,7 @@ function NetworkChoice({
       <span className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
         {network.name}
       </span>
-      <span className="mt-1 text-xs text-zinc-500">
+      <span className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
         {messages.networks.neighborhoods} : {network.neighborhoodsLabel}
       </span>
       <span className="mt-1 font-mono text-sm text-zinc-800 dark:text-zinc-200">
@@ -339,7 +339,7 @@ function NetworkCard({ network }: { network: DistributionNetworkViewModel }) {
       <p className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
         {network.name}
       </p>
-      <p className="mt-1 text-xs text-zinc-500">
+      <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
         {messages.networks.neighborhoods} : {network.neighborhoodsLabel}
       </p>
       <p className="mt-1 font-mono text-sm text-zinc-800 dark:text-zinc-200">

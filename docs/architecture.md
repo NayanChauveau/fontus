@@ -66,7 +66,7 @@ Module `network` : Hub’Eau `communes_udi` + cache Postgres 7 jours + confidenc
 Module `analyses` : Hub’Eau `resultats_dis` + cache Postgres 7 jours + parse LQ.
 
 - Toujours `code_reseau` + fenêtre de dates ; jamais paginer une commune entière
-- Fenêtre : on sonde 6 → 36 mois et on garde la plus longue sous 10k (dur 20k) ; un timeout Hub’Eau ne masque pas une fenêtre plus courte
+- Fenêtre : on sonde 6 → 36 mois jusqu’à la première au-dessus de 10k, et on garde la plus longue sous 20k ; un timeout Hub’Eau ne masque pas une fenêtre plus courte
 - `< LQ` reste du texte (`<0,01`) : `resultat_numerique: 0.0` n’est pas un zéro
 - On affiche la conclusion ARS du dernier prélèvement, on ne la recalcule pas
 - Use case : `GetNetworkWaterQualityUseCase`

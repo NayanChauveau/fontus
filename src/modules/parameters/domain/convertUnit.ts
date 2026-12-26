@@ -1,4 +1,8 @@
-import { isMassConcentrationUnit, normalizeUnit } from "./normalizeUnit";
+import {
+  isMassConcentrationUnit,
+  isMicrobialCountUnit,
+  normalizeUnit,
+} from "./normalizeUnit";
 
 export type UnitConversionStatus =
   | "identity"
@@ -44,6 +48,10 @@ export function convertUnit(
       value: (numericValue * TO_MG_L[source]) / TO_MG_L[target],
       unit: target,
     };
+  }
+
+  if (isMicrobialCountUnit(source) && isMicrobialCountUnit(target)) {
+    return { status: "converted", value: numericValue, unit: target };
   }
 
   return { status: "not_convertible", value: null, unit: target };

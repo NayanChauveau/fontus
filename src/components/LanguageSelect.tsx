@@ -59,7 +59,7 @@ export function LanguageSelect() {
             className={`inline-flex h-8 min-w-9 items-center justify-center rounded-lg px-2.5 text-xs font-semibold tracking-wide transition-colors ${
               selected
                 ? "bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950"
-                : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
+                : "text-zinc-600 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
             }`}
           >
             {option.short}
