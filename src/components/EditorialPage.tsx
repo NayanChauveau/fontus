@@ -18,7 +18,7 @@ export function EditorialPage({
       id="contenu"
       className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-10 font-sans text-sm text-zinc-800 dark:text-zinc-200"
     >
-      <nav aria-label={messages.a11y.breadcrumb} className="text-xs text-zinc-500">
+      <nav aria-label={messages.a11y.breadcrumb} className="text-xs text-zinc-600 dark:text-zinc-400">
         <Link href="/" className="underline-offset-2 hover:underline">
           {messages.nav.home}
         </Link>

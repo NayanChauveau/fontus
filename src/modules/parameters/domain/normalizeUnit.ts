@@ -40,3 +40,13 @@ function normalizeMassPrefix(prefix: string): string {
   }
   return lower;
 }
+
+// Bacteria are counted per 100 mL. Labs publish the count as n/(100mL) after
+// membrane filtration, or as NPP/100mL (nombre le plus probable) after a
+// multiple-tube or Colilert test. Both give the number of organisms in
+// 100 mL, read against the same limit of 0, so they compare as one unit.
+const MICROBIAL_COUNT = /^(n|npp)\/\(?100ml\)?$/i;
+
+export function isMicrobialCountUnit(unit: string | null): boolean {
+  return unit !== null && MICROBIAL_COUNT.test(unit.replace(/\s+/g, ""));
+}

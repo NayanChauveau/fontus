@@ -1,4 +1,8 @@
+import { parameterNamesEn } from "./parameterNamesEn";
+
 export const en = {
+  /** Catalogue parameter names by canonical id; a missing id keeps the catalogue’s French name. */
+  parameterNames: parameterNamesEn,
   home: {
     title: "Fontus",
     metaTitle: "Tap water quality in France",
@@ -201,7 +205,7 @@ export const en = {
     watchArsenic: "Arsenic",
     watchEcoli: "Escherichia coli",
     watchEnterococci: "Enterococci",
-    watchHardness: "Hydrometric title",
+    watchHardness: "Total hardness",
   },
   errors: {
     unexpected: "An unexpected error occurred.",

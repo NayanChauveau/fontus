@@ -150,16 +150,25 @@ function toMeasurementViewModel(
   const showOriginal =
     canonicalName !== null && canonicalName !== measurement.parameterLabel;
 
+  const localizedName = localizeParameterName(
+    resolution?.canonicalId ?? null,
+    canonicalName,
+    i18n.messages,
+  );
+
   return {
     parameterCode: measurement.parameterCode,
-    parameterLabel: canonicalName ?? measurement.parameterLabel,
-    canonicalName,
+    parameterLabel: localizedName ?? measurement.parameterLabel,
+    canonicalName: localizedName,
     canonicalId: resolution?.canonicalId ?? null,
     category: resolution?.category ?? null,
     originalLabel: showOriginal ? measurement.parameterLabel : null,
-    valueLabel: measurement.unit
-      ? `${measurement.rawText} ${measurement.unit}`
-      : measurement.rawText,
+    valueLabel: localizePublishedNumbers(
+      measurement.unit
+        ? `${measurement.rawText} ${measurement.unit}`
+        : measurement.rawText,
+      i18n.dateLocale,
+    ),
     canonicalValueLabel: formatCanonicalValue(measurement, i18n.dateLocale),
     converted: resolution?.conversion === "converted",
     reconstructed: resolution?.derived === "reconstructed_sum",
@@ -169,21 +178,21 @@ function toMeasurementViewModel(
     unitLabel: resolution?.canonicalUnit ?? measurement.unit,
     emptyKind: null,
     priority: (resolution?.displayPriority ?? 9999) < 1000,
-    fr: toComparisonViewModel(measurement.comparisons?.fr ?? null, i18n.messages),
-    eu: toComparisonViewModel(measurement.comparisons?.eu ?? null, i18n.messages),
-    ch: toComparisonViewModel(measurement.comparisons?.ch ?? null, i18n.messages),
-    us: toComparisonViewModel(measurement.comparisons?.us ?? null, i18n.messages),
-    who: toComparisonViewModel(measurement.comparisons?.who ?? null, i18n.messages),
+    fr: toComparisonViewModel(measurement.comparisons?.fr ?? null, i18n),
+    eu: toComparisonViewModel(measurement.comparisons?.eu ?? null, i18n),
+    ch: toComparisonViewModel(measurement.comparisons?.ch ?? null, i18n),
+    us: toComparisonViewModel(measurement.comparisons?.us ?? null, i18n),
+    who: toComparisonViewModel(measurement.comparisons?.who ?? null, i18n),
     strict: toComparisonViewModel(
       measurement.comparisons?.strict ?? null,
-      i18n.messages,
+      i18n,
     ),
   };
 }
 
 function toComparisonViewModel(
   comparison: ComparisonDto | null,
-  messages: Messages,
+  { messages, dateLocale }: MapperI18n,
 ): ComparisonViewModel | null {
   if (!comparison) {
     return null;
@@ -191,7 +200,10 @@ function toComparisonViewModel(
   return {
     status: comparison.status,
     statusLabel: statusLabel(comparison.status, messages),
-    thresholdLabel: comparison.thresholdLabel,
+    thresholdLabel:
+      comparison.thresholdLabel === null
+        ? null
+        : localizePublishedNumbers(comparison.thresholdLabel, dateLocale),
     kindLabel: kindLabel(comparison.kind, messages),
     citation: comparison.citation,
     sourceUrl: comparison.sourceUrl,
@@ -320,7 +332,12 @@ function toHistoryViewModel(
   const unit = history.unit ?? "";
   return {
     canonicalId: history.canonicalId,
-    title: history.canonicalName,
+    title:
+      localizeParameterName(
+        history.canonicalId,
+        history.canonicalName,
+        i18n.messages,
+      ) ?? history.canonicalName,
     unit: history.unit,
     statsLabel:
       history.count === 0
@@ -371,11 +388,40 @@ function formatHistoryPoint(
   if (canonical) {
     return canonical;
   }
-  return point.unit
-    ? `${point.rawText} ${point.unit}`
-    : fallbackUnit
-      ? `${point.rawText} ${fallbackUnit}`
-      : point.rawText;
+  return localizePublishedNumbers(
+    point.unit
+      ? `${point.rawText} ${point.unit}`
+      : fallbackUnit
+        ? `${point.rawText} ${fallbackUnit}`
+        : point.rawText,
+    dateLocale,
+  );
+}
+
+/** The catalogue names parameters in French; other locales read theirs from the messages. */
+function localizeParameterName(
+  canonicalId: string | null,
+  canonicalName: string | null,
+  messages: Messages,
+): string | null {
+  if (canonicalName === null) {
+    return null;
+  }
+  return (canonicalId ? messages.parameterNames[canonicalId] : undefined) ?? canonicalName;
+}
+
+/**
+ * Hub’Eau results and the server's threshold labels are written the French way
+ * ("1 234,5"). Outside French, the decimal comma becomes a point and the digit
+ * group space a comma, so "0,001" reads 0.001 and not one thousand.
+ */
+function localizePublishedNumbers(text: string, dateLocale: string): string {
+  if (dateLocale.startsWith("fr")) {
+    return text;
+  }
+  return text
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/(\d)[\u00a0\u202f ](?=\d{3}(?!\d))/g, "$1,");
 }
 
 function historyTrendLabel(

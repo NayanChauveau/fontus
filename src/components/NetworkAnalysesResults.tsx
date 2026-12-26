@@ -39,11 +39,11 @@ export function NetworkAnalysesResults({
       )}
 
       {isEmpty && (
-        <p className="text-sm text-zinc-500">{messages.analyses.empty}</p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">{messages.analyses.empty}</p>
       )}
 
       <section>
-        <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+        <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">
           {messages.analyses.familiesTitle}
         </h4>
         {viewModel.alertSummaryLabel && (
@@ -64,7 +64,7 @@ export function NetworkAnalysesResults({
             />
           ))}
         </div>
-        <p className="mt-2 text-xs text-zinc-500">{messages.analyses.familyLegend}</p>
+        <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{messages.analyses.familyLegend}</p>
       </section>
 
       {!viewModel.comparisonFailed && (
@@ -82,14 +82,14 @@ export function NetworkAnalysesResults({
       <Disclosure title={messages.analyses.moreTitle}>
         <div className="space-y-2">
           {viewModel.reconstructedSumNote && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
               {viewModel.reconstructedSumNote}
             </p>
           )}
-          <p className="text-xs text-zinc-500">{messages.analyses.noThresholdNote}</p>
-          <p className="text-xs text-zinc-500">{messages.analyses.whoNote}</p>
-          <p className="text-xs text-zinc-500">{messages.analyses.strictNote}</p>
-          <p className="text-xs text-zinc-500">{viewModel.disclaimer}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{messages.analyses.noThresholdNote}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{messages.analyses.whoNote}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{messages.analyses.strictNote}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{viewModel.disclaimer}</p>
           <SourcesList sources={viewModel.sources} />
         </div>
       </Disclosure>
@@ -154,8 +154,8 @@ function VerdictBanner({
             </p>
           )}
           <p>{viewModel.officialNote}</p>
-          <p className="text-zinc-500">{viewModel.perParameterDateNote}</p>
-          <p className="text-zinc-500">{viewModel.cardsCampaignNote}</p>
+          <p className="text-zinc-600 dark:text-zinc-400">{viewModel.perParameterDateNote}</p>
+          <p className="text-zinc-600 dark:text-zinc-400">{viewModel.cardsCampaignNote}</p>
         </div>
       </details>
     </div>
@@ -211,17 +211,17 @@ function FamilyRow({
       }`}
     >
       <summary className="cursor-pointer list-none px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 [&::-webkit-details-marker]:hidden">
-        <span className="grid items-center gap-x-3 gap-y-0.5 [grid-template-areas:'name_pill_chev''value_value_chev''date_date_chev'] [grid-template-columns:minmax(0,1fr)_auto_1rem] sm:[grid-template-areas:'name_value_pill_date_chev'] sm:[grid-template-columns:8.5rem_minmax(0,1fr)_12.5rem_7.5rem_1rem]">
+        <span className="grid items-center gap-x-3 gap-y-0.5 [grid-template-areas:'name_name_chev''value_value_chev''pill_date_chev'] [grid-template-columns:auto_minmax(0,1fr)_1rem] sm:[grid-template-areas:'name_value_pill_date_chev'] sm:[grid-template-columns:8.5rem_minmax(0,1fr)_12.5rem_7.5rem_1rem]">
           <span className="text-sm font-medium text-zinc-950 [grid-area:name] dark:text-zinc-50">
             {family.title}
           </span>
           <span className="min-w-0 font-mono text-[13px] break-words text-zinc-700 [grid-area:value] sm:truncate dark:text-zinc-300">
             {family.heroLabel ?? "—"}
           </span>
-          <span className="justify-self-end [grid-area:pill] sm:justify-self-start">
+          <span className="mt-1 justify-self-start [grid-area:pill] sm:mt-0">
             <StatusPill status={family.status} label={family.statusLabel} />
           </span>
-          <span className="text-xs text-zinc-500 [grid-area:date] sm:justify-self-end">
+          <span className="mt-1 text-xs text-zinc-600 [grid-area:date] sm:mt-0 sm:justify-self-end dark:text-zinc-400">
             {family.heroDateLabel ?? ""}
           </span>
           <span
@@ -253,7 +253,7 @@ function FamilyRow({
       <div className="space-y-3 border-t border-dashed border-zinc-200 px-4 pt-2 pb-4 dark:border-zinc-800">
         {family.measurements.length === 0 ? (
           <>
-            <p className="text-sm text-zinc-500">{messages.analyses.cardEmpty}</p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">{messages.analyses.cardEmpty}</p>
             {family.id === "hardness" && (
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
                 {messages.analyses.hardnessEmptyNote}
@@ -299,11 +299,11 @@ function FamilyHistory({
         {messages.analyses.historyTitle} · {history.title}
       </h5>
       {windowFromLabel && (
-        <p className="mt-1 text-xs text-zinc-500">
+        <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
           {messages.analyses.historyWindow} {windowFromLabel}
         </p>
       )}
-      <p className="mt-1 text-xs text-zinc-500">{history.statsLabel}</p>
+      <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{history.statsLabel}</p>
       <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
         {history.trendLabel}
       </p>
@@ -318,7 +318,7 @@ function FamilyHistory({
       <ol className="mt-3 max-h-40 space-y-1 overflow-auto text-xs text-zinc-600 dark:text-zinc-400">
         {history.points.map((point, index) => (
           <li key={`${history.canonicalId}-${index}`}>
-            <span className="text-zinc-500">{point.sampledAtLabel}</span>
+            <span className="text-zinc-600 dark:text-zinc-400">{point.sampledAtLabel}</span>
             {" · "}
             <span className="font-mono">{point.valueLabel}</span>
           </li>
@@ -341,7 +341,7 @@ function Disclosure({
     <details className="group rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:text-zinc-50 [&::-webkit-details-marker]:hidden">
         <span>{title}</span>
-        <span className="flex items-center gap-2 text-xs font-normal text-zinc-500">
+        <span className="flex items-center gap-2 text-xs font-normal text-zinc-600 dark:text-zinc-400">
           {hint}
           <span aria-hidden="true" className="transition-transform group-open:rotate-90">
             ▸
@@ -437,7 +437,7 @@ function MeasurementTable({
       <div className="hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[64rem] text-left text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 text-xs text-zinc-500 dark:border-zinc-800">
+            <tr className="border-b border-zinc-200 text-xs text-zinc-600 dark:text-zinc-400 dark:border-zinc-800">
               <th className="py-2 pr-3 font-medium">{messages.analyses.parameter}</th>
               <th className="py-2 pr-3 font-medium">{messages.analyses.value}</th>
               {provenance && (
@@ -510,14 +510,14 @@ function MobileMeasurementItem({
           <p
             className={`mt-0.5 text-[12px] leading-snug break-all ${
               measurement.emptyKind
-                ? "text-zinc-500"
+                ? "text-zinc-600"
                 : "font-mono text-zinc-800 dark:text-zinc-200"
             }`}
           >
             {measurement.valueLabel}
           </p>
           {measurement.reconstructed && (
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
               {messages.analyses.reconstructed}
             </p>
           )}
@@ -531,12 +531,12 @@ function MobileMeasurementItem({
       </button>
       {open && (
         <div className="mt-2 min-w-0 space-y-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
             {messages.analyses.mobileCompareDetails}
           </p>
           {compareBreakdown(measurement, messages).map((item) => (
             <div key={item.label} className="min-w-0">
-              <p className="text-[11px] font-medium text-zinc-500">{item.label}</p>
+              <p className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">{item.label}</p>
               <div className="text-xs break-words text-zinc-600 dark:text-zinc-400">
                 <ComparisonCell comparison={item.comparison} />
               </div>
@@ -562,25 +562,25 @@ function DesktopMeasurementRow({
       <td className="py-2 pr-3 text-zinc-950 dark:text-zinc-50">
         <p>{measurement.parameterLabel}</p>
         {measurement.canonicalId && (
-          <p className="font-mono text-xs text-zinc-500">
+          <p className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
             {messages.analyses.dictionaryId} {measurement.canonicalId}
           </p>
         )}
         {measurement.originalLabel && (
-          <p className="text-xs text-zinc-500">{measurement.originalLabel}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{measurement.originalLabel}</p>
         )}
       </td>
       <td className="py-2 pr-3 font-mono text-zinc-800 dark:text-zinc-200">
         <p
           className={
-            measurement.emptyKind ? "font-sans text-zinc-500" : undefined
+            measurement.emptyKind ? "font-sans text-zinc-600 dark:text-zinc-400" : undefined
           }
         >
           {measurement.valueLabel}
         </p>
         {measurement.reconstructed && (
           <p
-            className="font-sans text-[11px] text-zinc-500"
+            className="font-sans text-[11px] text-zinc-600 dark:text-zinc-400"
             title={messages.analyses.reconstructedSumNote}
           >
             {messages.analyses.reconstructed}
@@ -588,7 +588,7 @@ function DesktopMeasurementRow({
         )}
       </td>
       {provenance && (
-        <td className="py-2 pr-3 font-mono text-xs text-zinc-500">
+        <td className="py-2 pr-3 font-mono text-xs text-zinc-600 dark:text-zinc-400">
           {measurement.unitLabel ?? "—"}
         </td>
       )}
@@ -610,15 +610,15 @@ function DesktopMeasurementRow({
       <td className="py-2 pr-3 text-xs text-zinc-600 dark:text-zinc-400">
         <ComparisonCell comparison={measurement.strict} />
       </td>
-      <td className="py-2 pr-3 text-xs text-zinc-500">
+      <td className="py-2 pr-3 text-xs text-zinc-600 dark:text-zinc-400">
         {measurement.sampledAtLabel || "—"}
       </td>
       {provenance && (
-        <td className="py-2 pr-3 font-mono text-xs text-zinc-500">
+        <td className="py-2 pr-3 font-mono text-xs text-zinc-600 dark:text-zinc-400">
           {measurement.udiLabel}
         </td>
       )}
-      <td className="py-2 text-xs text-zinc-500">
+      <td className="py-2 text-xs text-zinc-600 dark:text-zinc-400">
         {measurement.sourceLabel || "—"}
       </td>
     </tr>
@@ -685,12 +685,12 @@ function ComparisonCell({
         {comparison.statusLabel}
       </p>
       {comparison.thresholdLabel && (
-        <p className="font-mono text-[11px] text-zinc-500">
+        <p className="font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
           {comparison.thresholdLabel}
         </p>
       )}
       {comparison.kindLabel && (
-        <p className="text-[11px] text-zinc-500">{comparison.kindLabel}</p>
+        <p className="text-[11px] text-zinc-600 dark:text-zinc-400">{comparison.kindLabel}</p>
       )}
     </div>
   );
@@ -700,13 +700,13 @@ function SourcesList({ sources }: { sources: SourceRefViewModel[] }) {
   const messages = useMessages();
   return (
     <section>
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">
         {messages.analyses.sourcesTitle}
       </h4>
       <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
         {sources.map((source) => (
           <li key={source.id}>
-            <span className="text-zinc-500">{source.kindLabel}</span>
+            <span className="text-zinc-600 dark:text-zinc-400">{source.kindLabel}</span>
             {" · "}
             {source.href ? (
               <a

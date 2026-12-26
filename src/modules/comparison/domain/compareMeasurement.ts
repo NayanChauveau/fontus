@@ -1,5 +1,5 @@
 import type { ThresholdVersion } from "@/modules/norms";
-import { convertUnit } from "@/modules/parameters";
+import { convertUnit, isMicrobialCountUnit } from "@/modules/parameters";
 
 export type ComparisonStatus =
   | "compliant"
@@ -48,7 +48,14 @@ export function compareMeasurement(
   const value = measurement.canonicalNumericValue;
 
   if (measurement.qualifier === "lt") {
-    return { status: statusForLessThan(value, scaled), threshold };
+    return {
+      status: statusForLessThan(
+        value,
+        scaled,
+        isMicrobialCountUnit(measurement.canonicalUnit ?? null),
+      ),
+      threshold,
+    };
   }
   if (measurement.qualifier === "gt") {
     return { status: statusForGreaterThan(value, scaled), threshold };
@@ -85,8 +92,13 @@ function scaleThreshold(
 function statusForLessThan(
   loq: number,
   threshold: ThresholdVersion,
+  isCount: boolean,
 ): ComparisonStatus {
-  const where = position(loq, threshold);
+  // A count is a whole number, so "<1" means none were found and "<n" means
+  // at most n − 1. Chemical values are continuous: an LQ above the limit
+  // leaves the result open.
+  const highest = isCount ? Math.ceil(loq) - 1 : loq;
+  const where = position(highest, threshold);
   if (threshold.operator === "lte") {
     return where === "above" ? "below_loq" : "compliant";
   }

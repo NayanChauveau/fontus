@@ -30,7 +30,7 @@ export function NetworkAnalyses({
         {shareUrl && <CopyLinkButton url={shareUrl} />}
       </div>
       {revalidating && (
-        <p className="mt-2 text-xs text-zinc-500">{messages.analyses.updating}</p>
+        <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{messages.analyses.updating}</p>
       )}
 
       {status === "loading" && (
