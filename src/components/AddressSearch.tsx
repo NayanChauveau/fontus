@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import type { AddressSuggestionDto } from "@/application/dtos/AddressDto";
+import type { ListDistributionNetworksResultDto } from "@/application/dtos/DistributionNetworkDto";
 import { MIN_ADDRESS_QUERY_LENGTH } from "@/application/addressQuery";
 import { DistributionNetworkList } from "@/components/DistributionNetworkList";
 import { useShareUrl } from "@/components/useShareUrl";
@@ -23,8 +24,11 @@ type SearchStatus = "idle" | "loading" | "ready" | "unavailable";
 
 export function AddressSearch({
   initialCommuneName,
+  initialNetworks,
 }: {
   initialCommuneName?: string;
+  /** The networks the server read from its cache for this page's commune, if any. */
+  initialNetworks?: ListDistributionNetworksResultDto | null;
 } = {}) {
   const messages = useMessages();
   const listboxId = useId();
@@ -312,6 +316,11 @@ export function AddressSearch({
         <DistributionNetworkList
           key={selected.citycode}
           citycode={selected.citycode}
+          initialData={
+            initialNetworks?.citycode === selected.citycode
+              ? initialNetworks
+              : undefined
+          }
           selectedCode={networkCode}
           onSelectedCodeChange={(code) => {
             replaceShare({

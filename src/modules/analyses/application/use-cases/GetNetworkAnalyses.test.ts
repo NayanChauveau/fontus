@@ -47,6 +47,9 @@ describe("GetNetworkAnalyses", () => {
             windowFrom: "2025-09-02",
           };
         },
+        async readVersion() {
+          return null;
+        },
         async write() {},
       },
       () => NOW,
@@ -104,6 +107,9 @@ describe("GetNetworkAnalyses", () => {
             windowFrom: "2025-09-02",
           };
         },
+        async readVersion() {
+          return null;
+        },
         async write() {},
       },
       () => NOW,
@@ -149,6 +155,9 @@ describe("GetNetworkAnalyses", () => {
             windowFrom: "2025-09-02",
           };
         },
+        async readVersion() {
+          return null;
+        },
         async write() {},
       },
       () => NOW,
@@ -192,6 +201,9 @@ describe("GetNetworkAnalyses", () => {
       },
       {
         async read() {
+          return null;
+        },
+        async readVersion() {
           return null;
         },
         async write(input) {
@@ -288,6 +300,9 @@ describe("GetNetworkAnalyses", () => {
         async read() {
           throw new Error("db");
         },
+        async readVersion() {
+          return null;
+        },
         async write() {
           throw new Error("db");
         },
@@ -327,6 +342,9 @@ describe("GetNetworkAnalyses", () => {
             windowFrom: "2019-01-01",
           };
         },
+        async readVersion() {
+          return null;
+        },
         async write() {},
       },
       () => NOW,
@@ -364,6 +382,9 @@ describe("GetNetworkAnalyses", () => {
             windowFrom: "2019-01-01",
           };
         },
+        async readVersion() {
+          return null;
+        },
         async write() {},
       },
       () => NOW,
@@ -388,6 +409,9 @@ describe("GetNetworkAnalyses", () => {
             fetchedAt: new Date("2026-09-01T00:00:00.000Z"),
             windowFrom: "2025-09-02",
           };
+        },
+        async readVersion() {
+          return null;
         },
         async write() {},
       },
@@ -476,6 +500,9 @@ describe("GetNetworkAnalyses", () => {
           fetchedAt: new Date(fetchedAt),
           windowFrom: "2025-09-02",
         };
+      },
+      async readVersion() {
+        return null;
       },
       async write() {},
     });
@@ -663,6 +690,9 @@ describe("GetNetworkAnalyses", () => {
         async read() {
           return null;
         },
+        async readVersion() {
+          return null;
+        },
         async write(input) {
           written.push(input);
         },
@@ -729,6 +759,9 @@ describe("GetNetworkAnalyses", () => {
         async read() {
           return null;
         },
+        async readVersion() {
+          return null;
+        },
         async write() {
           wrote = true;
         },
@@ -765,6 +798,9 @@ describe("GetNetworkAnalyses", () => {
       },
       {
         async read() {
+          return null;
+        },
+        async readVersion() {
           return null;
         },
         async write(input) {
@@ -889,6 +925,134 @@ describe("GetNetworkAnalyses", () => {
   });
 });
 
+describe("GetNetworkAnalyses cache version", () => {
+  const cachedAt = new Date("2026-09-01T00:00:00.000Z");
+
+  function cacheWith(
+    read: AnalysesCachePort["read"],
+    readVersion: AnalysesCachePort["readVersion"],
+    write: AnalysesCachePort["write"] = async () => {},
+  ): AnalysesCachePort {
+    return { read, readVersion, write };
+  }
+
+  it("tells when the cached analyses were fetched", async () => {
+    const useCase = new GetNetworkAnalyses(
+      trackingGateway(() => {}),
+      cacheWith(
+        async () => ({
+          networkCode: PAULIN,
+          samples: [latest],
+          fetchedAt: cachedAt,
+          windowFrom: "2025-09-02",
+        }),
+        async () => null,
+      ),
+      () => NOW,
+    );
+
+    expect((await useCase.execute(PAULIN)).fetchedAt).toBe(
+      "2026-09-01T00:00:00.000Z",
+    );
+  });
+
+  it("dates a persisted crawl now, and leaves an unpersisted one undated", async () => {
+    const gateway: ResultatsDisGatewayPort = {
+      async count() {
+        return 10;
+      },
+      async listPage() {
+        return { count: 10, next: null, samples: [latest] };
+      },
+    };
+    const persisted = new GetNetworkAnalyses(
+      gateway,
+      cacheWith(async () => null, async () => null),
+      () => NOW,
+    );
+    expect((await persisted.execute(PAULIN)).fetchedAt).toBe(NOW.toISOString());
+
+    const failing = new GetNetworkAnalyses(
+      gateway,
+      cacheWith(
+        async () => null,
+        async () => null,
+        async () => {
+          throw new Error("disk full");
+        },
+      ),
+      () => NOW,
+    );
+    expect((await failing.execute(PAULIN)).fetchedAt).toBeNull();
+  });
+
+  it("reads the cache version without reading the samples", async () => {
+    let samplesRead = false;
+    const useCase = new GetNetworkAnalyses(
+      trackingGateway(() => {}),
+      cacheWith(
+        async () => {
+          samplesRead = true;
+          return null;
+        },
+        async () => ({ fetchedAt: cachedAt, windowFrom: "2025-09-02" }),
+      ),
+      () => NOW,
+    );
+
+    expect(await useCase.cacheVersion(PAULIN)).toEqual({
+      fetchedAt: "2026-09-01T00:00:00.000Z",
+      windowFrom: "2025-09-02",
+      stale: false,
+    });
+    expect(samplesRead).toBe(false);
+  });
+
+  it("marks an old cache version stale and answers null without one", async () => {
+    const old = new GetNetworkAnalyses(
+      trackingGateway(() => {}),
+      cacheWith(
+        async () => null,
+        async () => ({
+          fetchedAt: new Date("2026-08-01T00:00:00.000Z"),
+          windowFrom: "2025-08-01",
+        }),
+      ),
+      () => NOW,
+    );
+    expect((await old.cacheVersion(PAULIN))?.stale).toBe(true);
+
+    const none = new GetNetworkAnalyses(
+      trackingGateway(() => {}),
+      cacheWith(async () => null, async () => null),
+      () => NOW,
+    );
+    expect(await none.cacheVersion(PAULIN)).toBeNull();
+  });
+
+  it("reports an unreadable cache version and answers null", async () => {
+    const reported: string[] = [];
+    const useCase = new GetNetworkAnalyses(
+      trackingGateway(() => {}),
+      cacheWith(
+        async () => null,
+        async () => {
+          throw new Error("db down");
+        },
+      ),
+      () => NOW,
+      {
+        report(event) {
+          reported.push(event.event);
+        },
+      },
+    );
+
+    expect(await useCase.cacheVersion(PAULIN)).toBeNull();
+    expect(reported).toEqual(["cache_version_failed"]);
+  });
+});
+
 function trackingGateway(onCall: () => void): ResultatsDisGatewayPort {
   return {
     async count() {
@@ -905,6 +1069,9 @@ function trackingGateway(onCall: () => void): ResultatsDisGatewayPort {
 function memoryCache(): AnalysesCachePort {
   return {
     async read() {
+      return null;
+    },
+    async readVersion() {
       return null;
     },
     async write() {},

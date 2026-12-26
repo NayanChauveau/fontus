@@ -53,9 +53,17 @@ export type GetNetworkAnalysesResult = {
   windowFrom: string;
   source: "cache" | "remote" | "import";
   stale?: boolean;
+  /** When the snapshot served was written to the cache; null if it was not. */
+  fetchedAt: string | null;
   latestSample: AnalysisSample | null;
   latestMeasurements: ParameterSnapshot[];
   historySnapshots: ParameterSnapshot[];
+};
+
+export type NetworkAnalysesCacheVersion = {
+  fetchedAt: string;
+  windowFrom: string;
+  stale: boolean;
 };
 
 export class GetNetworkAnalyses {
@@ -107,6 +115,35 @@ export class GetNetworkAnalyses {
     return pending;
   }
 
+  /**
+   * The version of the cached snapshot (one small read, no samples): lets a caller reuse what it
+   * already built from that snapshot. Null when there is none or it cannot be read.
+   */
+  async cacheVersion(
+    networkCode: string,
+  ): Promise<NetworkAnalysesCacheVersion | null> {
+    try {
+      const version = await this.cache.readVersion(networkCode);
+      if (!version) {
+        return null;
+      }
+      return {
+        fetchedAt: version.fetchedAt.toISOString(),
+        windowFrom: version.windowFrom,
+        stale: !isFreshAnalysisSync(version.fetchedAt, this.now()),
+      };
+    } catch (error) {
+      this.reporter.report({
+        level: "error",
+        scope: "analyses",
+        event: "cache_version_failed",
+        cause: error,
+        context: { networkCode },
+      });
+      return null;
+    }
+  }
+
   private async load(
     networkCode: string,
     now: Date,
@@ -115,7 +152,12 @@ export class GetNetworkAnalyses {
     if (window.count > HUBEAU_ROW_HARD_CAP) {
       const imported = await this.tryImport(networkCode, window.dateMin);
       if (imported) {
-        await this.persist(networkCode, imported, window.dateMin, now);
+        const persisted = await this.persist(
+          networkCode,
+          imported,
+          window.dateMin,
+          now,
+        );
         this.reporter.report({
           level: "info",
           scope: "analyses",
@@ -126,16 +168,22 @@ export class GetNetworkAnalyses {
             sampleCount: imported.length,
           },
         });
-        return toResult(networkCode, window.dateMin, "import", imported);
+        return toResult(
+          networkCode,
+          window.dateMin,
+          "import",
+          imported,
+          persisted ? now : null,
+        );
       }
     }
 
     const fetched = await this.fetchAllPages(networkCode, window.dateMin);
     // A crawl cut by the page cap is cached too: the next visit would only get
     // the same pages again. A crawl cut by an error is not, so it is retried.
-    if (fetched.complete || fetched.truncated) {
-      await this.persist(networkCode, fetched.samples, window.dateMin, now);
-    }
+    const persisted =
+      (fetched.complete || fetched.truncated) &&
+      (await this.persist(networkCode, fetched.samples, window.dateMin, now));
 
     this.reporter.report({
       level: "info",
@@ -150,7 +198,13 @@ export class GetNetworkAnalyses {
       },
     });
 
-    return toResult(networkCode, window.dateMin, "remote", fetched.samples);
+    return toResult(
+      networkCode,
+      window.dateMin,
+      "remote",
+      fetched.samples,
+      persisted ? now : null,
+    );
   }
 
   private serveCached(
@@ -169,6 +223,7 @@ export class GetNetworkAnalyses {
       cached.windowFrom,
       "cache",
       cached.samples,
+      cached.fetchedAt,
       stale,
     );
   }
@@ -193,9 +248,9 @@ export class GetNetworkAnalyses {
     samples: AnalysisSample[],
     windowFrom: string,
     fetchedAt: Date,
-  ) {
+  ): Promise<boolean> {
     if (samples.length === 0) {
-      return;
+      return false;
     }
     try {
       await this.cache.write({
@@ -204,6 +259,7 @@ export class GetNetworkAnalyses {
         windowFrom,
         fetchedAt,
       });
+      return true;
     } catch (error) {
       this.reporter.report({
         level: "error",
@@ -212,6 +268,7 @@ export class GetNetworkAnalyses {
         cause: error,
         context: { networkCode },
       });
+      return false;
     }
   }
 
@@ -298,6 +355,7 @@ function toResult(
   windowFrom: string,
   source: "cache" | "remote" | "import",
   samples: AnalysisSample[],
+  fetchedAt: Date | null,
   stale = false,
 ): GetNetworkAnalysesResult {
   return {
@@ -305,6 +363,7 @@ function toResult(
     windowFrom,
     source,
     stale,
+    fetchedAt: fetchedAt ? fetchedAt.toISOString() : null,
     latestSample: latestSample(samples),
     latestMeasurements: latestMeasurementsByParameter(samples),
     historySnapshots: extractHistorySnapshots(samples),

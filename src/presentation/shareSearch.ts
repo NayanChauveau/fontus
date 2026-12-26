@@ -3,6 +3,7 @@ import { normalizeAddressQuery } from "@/application/addressQuery";
 import { isInseeCitycode, normalizeCitycode } from "@/application/citycode";
 import { isNetworkCode, normalizeNetworkCode } from "@/application/networkCode";
 import { cityPagePath, cityUdiPath } from "@/presentation/editorial/paths";
+import { SITE_ORIGIN } from "@/presentation/site";
 
 const SHARE_INSEE_PARAM = "insee";
 const SHARE_UDI_PARAM = "udi";
@@ -132,4 +133,12 @@ function readAddressLabel(value: string | null | undefined): string | null {
   }
   const normalized = normalizeAddressQuery(value);
   return normalized.length > 0 ? normalized : null;
+}
+
+// The link a visitor copies or shares: the network on its own page, never their address.
+export function networkShareUrl(input: {
+  citycode: string;
+  networkCode: string | null;
+}): string {
+  return `${SITE_ORIGIN}${pathForShare({ ...input, addressLabel: null })}`;
 }

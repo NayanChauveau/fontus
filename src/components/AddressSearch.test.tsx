@@ -26,8 +26,10 @@ vi.mock("./DistributionNetworkList", () => ({
     selectedCode,
     onSelectedCodeChange,
     onCommuneLoaded,
+    initialData,
   }: {
     citycode: string;
+    initialData?: { citycode: string };
     selectedCode?: string | null;
     onSelectedCodeChange?: (code: string | null) => void;
     onCommuneLoaded?: (city: string) => void;
@@ -44,6 +46,7 @@ vi.mock("./DistributionNetworkList", () => ({
       </button>
       networks-{citycode}
       {selectedCode ? `-${selectedCode}` : ""}
+      {initialData ? ` server-${initialData.citycode}` : ""}
     </div>
   ),
 }));
@@ -374,6 +377,33 @@ describe("AddressSearch", () => {
       citycode: null,
       networkCode: null,
     });
+  });
+
+  it("hands the server-rendered networks to the list of the same commune only", () => {
+    share.citycode = "33063";
+    const bordeaux = {
+      citycode: "33063",
+      city: "BORDEAUX",
+      year: 2026,
+      confidence: "exact" as const,
+      networks: [{ code: "033001214", name: "PAULIN", neighborhoods: [] }],
+      hiddenNonResidentialCount: 0,
+      selectedNetworkCode: null,
+      source: "cache" as const,
+    };
+    const first = render(
+      <AddressSearch initialCommuneName="Bordeaux" initialNetworks={bordeaux} />,
+    );
+    expect(screen.getByText("networks-33063 server-33063")).toBeTruthy();
+    first.unmount();
+
+    render(
+      <AddressSearch
+        initialCommuneName="Bordeaux"
+        initialNetworks={{ ...bordeaux, citycode: "31555" }}
+      />,
+    );
+    expect(screen.getByText("networks-33063")).toBeTruthy();
   });
 
   it("restores a street address from the share url", () => {
