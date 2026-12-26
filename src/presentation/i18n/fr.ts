@@ -461,6 +461,10 @@ export const fr = {
       shareImageTitle: "Eau du robinet à {{name}}",
       shareImageSubtitle: "Analyses officielles du contrôle sanitaire",
       shareImageNetwork: "Réseau de distribution {{code}}",
+      sharePreviewTitle: "Dernières analyses",
+      sharePreviewFamilies: ["PFAS", "Nitrates", "Pesticides", "Plomb"],
+      sharePreviewNorms: "Comparées aux normes",
+      sharePreviewNormsList: "FR · UE · Suisse · US · OMS",
       shareImageAlt: "Fontus — eau du robinet de la ville et analyses officielles",
       description:
         "Réseaux de distribution (UDI) et analyses officielles de l’eau du robinet à {{name}} ({{department}}, {{insee}}).",
