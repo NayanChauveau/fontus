@@ -13,15 +13,31 @@ describe("ShareCard", () => {
     expect(markup).toContain("Fontus");
     expect(markup).toContain("Eau du robinet à Rennes");
     expect(markup).toContain("Réseau de distribution 035004230");
-    // Same blue as the site-wide card and the theme colour.
+    // Same blue as the site and the theme colour.
     expect(markup).toContain("#0369a1");
     expect(markup).not.toMatch(ALARM_COLOURS);
   });
 
   it("leaves the subtitle out when there is none", () => {
-    const markup = renderToStaticMarkup(<ShareCard title="Qualité de l’eau du robinet en France" />);
-    expect(markup).toContain("Qualité de l’eau du robinet en France");
-    expect(markup.match(/<div/g)).toHaveLength(3);
+    const withSubtitle = renderToStaticMarkup(
+      <ShareCard title="Qualité de l’eau du robinet en France" subtitle="Sous-titre" />,
+    );
+    const without = renderToStaticMarkup(<ShareCard title="Qualité de l’eau du robinet en France" />);
+    expect(without).toContain("Qualité de l’eau du robinet en France");
+    expect(without).not.toContain("Sous-titre");
+    expect(without.match(/<div/g)?.length).toBe((withSubtitle.match(/<div/g)?.length ?? 0) - 1);
+  });
+
+  it("previews the product: the analysed families and the five standards, with no figure", () => {
+    const markup = renderToStaticMarkup(<ShareCard title="Eau du robinet à Rennes" />);
+    expect(markup).toContain("Dernières analyses");
+    for (const family of ["PFAS", "Nitrates", "Pesticides", "Plomb"]) {
+      expect(markup).toContain(family);
+    }
+    expect(markup).toContain("FR · UE · Suisse · US · OMS");
+    // An illustration, not a result: no measured value and no verdict on the card.
+    expect(markup).not.toMatch(/\d+(,\d+)?\s*(mg|µg|ng)\/L/);
+    expect(markup).not.toMatch(/conforme|bonne|mauvaise|sûre|dangereuse|polluée|potable/i);
   });
 });
 
