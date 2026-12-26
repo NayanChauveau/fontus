@@ -291,6 +291,31 @@ export const en = {
       pitchLabel: "The pitch in 2 sentences",
       pitch:
         "Fontus shows tap water quality from a simple address, based on official sanitary-control analyses. Free and ad-free, it compares each measurement with French, European, Swiss, US and WHO standards, without replacing the ARS conclusion.",
+      methodLabel: "Method in 5 lines",
+      method1:
+        "Source: the results of the ARS sanitary control (SISE-Eaux database), read through the Hub’Eau API, with data.gouv extracts as a fallback.",
+      method2:
+        "The address gives the municipality (Base Adresse Nationale), then the distribution network (UDI); if there are several, you pick yours.",
+      method3:
+        "The ARS conclusion for the latest sample is shown first, as is, never recalculated.",
+      method4:
+        "Each measurement is compared with the limits of France, the European Union, Switzerland and the United States, and with WHO guideline values; a row turns red if one of them is exceeded, and the badge says which.",
+      method5:
+        "Limits: the data is published with a delay, each parameter keeps its own measurement date, and the network can be ambiguous at a given address.",
+      filesLabel: "Files to download",
+      filesNote:
+        "Free to use to illustrate an article about Fontus. Screenshots taken on fontus.fr in December 2026 (Rennes network).",
+      files: {
+        release: "Press release (PDF, in French)",
+        logoSvg: "Logo (SVG)",
+        logoPng: "Logo (PNG, 1024 px)",
+        shotHomeLight: "Screenshot: the home page (light)",
+        shotCityLight: "Screenshot: a network page in Rennes (light)",
+        shotCityDark: "Screenshot: a network page in Rennes (dark)",
+        shotNitratesLight: "Screenshot: the nitrates row expanded, five standards (light)",
+        shotNitratesDark: "Screenshot: the nitrates row expanded, five standards (dark)",
+        shotMobileLight: "Screenshot: the Rennes page on mobile (light)",
+      },
     },
     limitCurrent: "French legal limit in force: {{value}}.",
     limitSource: "Source: {{citation}}.",
