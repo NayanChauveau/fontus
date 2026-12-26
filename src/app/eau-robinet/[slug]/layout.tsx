@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { findCityBySlug } from "@/application/cities/largestCities";
 import { SearchResults } from "@/components/SearchResults";
+import { readCachedNetworks } from "@/composition/readCachedNetworks";
 import { cityPageCopy } from "@/presentation/cities/cityPageCopy";
 import { requestMessages } from "@/presentation/i18n/requestLocale";
 
@@ -18,7 +19,11 @@ export default async function CityResultsLayout({
     notFound();
   }
 
-  const messages = await requestMessages();
+  const [messages, initialNetworks] = await Promise.all([
+    requestMessages(),
+    // Rendered with the page when the cache has them: no late list pushing the guide down.
+    readCachedNetworks(city.insee),
+  ]);
   const copy = cityPageCopy(messages, city);
 
   return (
@@ -29,6 +34,7 @@ export default async function CityResultsLayout({
         description={copy.description}
         messages={messages}
         communeName={city.name}
+        initialNetworks={initialNetworks}
       />
     </>
   );

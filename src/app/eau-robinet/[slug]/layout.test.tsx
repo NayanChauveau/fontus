@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({
@@ -14,10 +14,31 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/AddressSearch", () => ({
-  AddressSearch: () => <div>address-search</div>,
+  AddressSearch: ({ initialNetworks }: { initialNetworks?: { citycode: string } | null }) => (
+    <div>address-search{initialNetworks ? ` server-${initialNetworks.citycode}` : ""}</div>
+  ),
+}));
+
+const readCachedNetworks = vi.fn();
+vi.mock("@/composition/readCachedNetworks", () => ({
+  readCachedNetworks: (citycode: string) => readCachedNetworks(citycode),
 }));
 
 describe("city results layout", () => {
+  it("renders the networks the server read from its cache, for the city's commune", async () => {
+    readCachedNetworks.mockResolvedValueOnce({ citycode: "31555" });
+    const layout = await import("./layout");
+    render(
+      await layout.default({
+        children: null,
+        params: Promise.resolve({ slug: "toulouse" }),
+      }),
+    );
+    expect(readCachedNetworks).toHaveBeenCalledWith("31555");
+    expect(screen.getByText("address-search server-31555")).toBeTruthy();
+    cleanup();
+  });
+
   it("renders the shared search results for a catalog city", async () => {
     const layout = await import("./layout");
     render(

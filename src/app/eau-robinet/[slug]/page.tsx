@@ -35,6 +35,7 @@ export async function generateMetadata({
       description: copy.description,
       path: copy.path,
       locale,
+      card: "summary_large_image",
     }),
   };
 }

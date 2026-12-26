@@ -101,6 +101,11 @@ export const en = {
     nonConformeCode: "non-compliant",
     allAnalysesTitle: "All analyses",
     cardEmpty: "No recent analysis",
+    hardnessEmptyNote:
+      "Water hardness (scale) is not measured at every sanitary check: France sets no legal limit for it, and it is not part of every sampling campaign. Your water supplier can tell you your network’s hardness; it also often appears in the annual water-quality note sent with the water bill.",
+    copyLink: "Copy link",
+    linkCopied: "Link copied",
+    copyLinkFallback: "Copy this link:",
     notAnalysed: "not analysed",
     noRecentAnalysis: "no recent analysis",
     udi: "UDI",
@@ -449,6 +454,10 @@ export const en = {
       hubIntro:
         "These pages cover the 50 most populated municipalities in metropolitan France. Each city opens the same search tool, with the municipality already filled in.",
       title: "Tap water quality in {{name}}",
+      shareImageTitle: "Tap water in {{name}}",
+      shareImageSubtitle: "Official sanitary-check analyses",
+      shareImageNetwork: "Distribution network {{code}}",
+      shareImageAlt: "Fontus — the city’s tap water and official analyses",
       description:
         "Distribution networks (UDI) and official tap-water analyses in {{name}} ({{department}}, {{insee}}).",
     },
