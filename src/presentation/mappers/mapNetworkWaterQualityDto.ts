@@ -4,6 +4,11 @@ import type {
   NetworkWaterQualityDto,
   ParameterHistoryDto,
 } from "@/application/dtos/NetworkWaterQualityDto";
+import type {
+  HistoryPointDto,
+  QualityHistoryDto,
+  QualityViewDto,
+} from "@/application/dtos/PublicNetworkWaterQualityDto";
 import { fr } from "../i18n/fr";
 import type { Messages } from "../i18n/messages";
 import type {
@@ -28,8 +33,9 @@ const defaultI18n: MapperI18n = {
   dateLocale: "fr-FR",
 };
 
+/** Takes the decoded HTTP payload, or a full server answer (a superset of it). */
 export function mapNetworkWaterQualityDto(
-  dto: NetworkWaterQualityDto,
+  dto: QualityViewDto | NetworkWaterQualityDto,
   i18n: MapperI18n = defaultI18n,
 ): NetworkAnalysesViewModel {
   const { messages, dateLocale } = i18n;
@@ -240,7 +246,7 @@ function kindLabel(
 }
 
 function formatCanonicalValue(
-  measurement: MeasurementDto,
+  measurement: HistoryPointDto,
   dateLocale: string,
 ): string | null {
   const resolution = measurement.resolution;
@@ -308,7 +314,7 @@ function formatDateOnly(iso: string, dateLocale: string): string {
 }
 
 function toHistoryViewModel(
-  history: ParameterHistoryDto,
+  history: QualityHistoryDto | ParameterHistoryDto,
   i18n: MapperI18n,
 ): ParameterHistoryViewModel {
   const unit = history.unit ?? "";
@@ -357,7 +363,7 @@ function formatStat(
 }
 
 function formatHistoryPoint(
-  point: MeasurementDto,
+  point: HistoryPointDto,
   fallbackUnit: string,
   dateLocale: string,
 ): string {

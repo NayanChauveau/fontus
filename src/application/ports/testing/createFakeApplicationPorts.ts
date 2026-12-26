@@ -22,6 +22,9 @@ export function createFakeApplicationPorts(
           parameterHistories: [],
         };
       },
+      async cacheVersion() {
+        return null;
+      },
       summarizeHistories(measurements) {
         return buildParameterHistories(measurements);
       },
