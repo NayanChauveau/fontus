@@ -210,6 +210,8 @@ export const fr = {
   errors: {
     unexpected: "Une erreur inattendue s’est produite.",
     retry: "Réessayer",
+    hubeauBusy:
+      "Hub’Eau, la source officielle des analyses, est saturé ou indisponible. Réessayez dans une minute.",
   },
   a11y: {
     skipToContent: "Aller au contenu",

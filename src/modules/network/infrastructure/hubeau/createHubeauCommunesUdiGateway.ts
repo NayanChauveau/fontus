@@ -1,4 +1,6 @@
 import { parseHubeauUrl } from "@/shared/infrastructure/http/assertHubeauUrl";
+import { HubeauBusyError } from "@/shared/infrastructure/http/createHubeauLimiter";
+import { hubeauFetch } from "@/shared/infrastructure/http/hubeauFetch";
 import type { RawUdiLink } from "../../domain/DistributionNetwork";
 import type { CommunesUdiGatewayPort } from "../../application/ports/CommunesUdiGatewayPort";
 import { parseCommunesUdiResponse } from "./parseCommunesUdiResponse";
@@ -6,14 +8,13 @@ import { parseCommunesUdiResponse } from "./parseCommunesUdiResponse";
 const HUBEAU_COMMUNES_UDI_URL =
   "https://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/communes_udi";
 
-const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_PAGES = 5;
 const MAX_ATTEMPTS = 2;
 
 export type HttpGet = (url: URL, init: RequestInit) => Promise<Response>;
 
 export function createHubeauCommunesUdiGateway(
-  httpGet: HttpGet = fetch,
+  httpGet: HttpGet = hubeauFetch,
 ): CommunesUdiGatewayPort {
   return {
     async listByCommune(citycode, year) {
@@ -46,7 +47,6 @@ async function getJson(httpGet: HttpGet, url: URL): Promise<unknown> {
     try {
       const response = await httpGet(url, {
         cache: "no-store",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         headers: {
           Accept: "application/json",
           "User-Agent": "fontus/0.1 (https://fontus.fr)",
@@ -58,7 +58,11 @@ async function getJson(httpGet: HttpGet, url: URL): Promise<unknown> {
       return response.json();
     } catch (error) {
       lastError = error;
-      if (error instanceof Error && error.message.startsWith("HUBEAU_HTTP_")) {
+      // A refusal of the process-wide limiter is not a dropped request: retrying it now fails too.
+      if (
+        error instanceof HubeauBusyError ||
+        (error instanceof Error && error.message.startsWith("HUBEAU_HTTP_"))
+      ) {
         throw error;
       }
     }

@@ -14,7 +14,8 @@ export function NetworkAnalyses({
   shareUrl?: string;
 }) {
   const messages = useMessages();
-  const { status, viewModel, revalidating } = useNetworkQuality(networkCode);
+  const { status, viewModel, revalidating, hubeauBusy, retry } =
+    useNetworkQuality(networkCode);
 
   return (
     <section
@@ -41,9 +42,18 @@ export function NetworkAnalyses({
       )}
 
       {status === "unavailable" && (
-        <p className="mt-3 text-sm text-red-700 dark:text-red-400">
-          {messages.analyses.unavailable}
-        </p>
+        <div className="mt-3 flex flex-col items-start gap-2">
+          <p className="text-sm text-red-700 dark:text-red-400">
+            {hubeauBusy ? messages.errors.hubeauBusy : messages.analyses.unavailable}
+          </p>
+          <button
+            type="button"
+            onClick={retry}
+            className="text-sm text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400"
+          >
+            {messages.errors.retry}
+          </button>
+        </div>
       )}
 
       {status === "ready" && viewModel && (
