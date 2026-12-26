@@ -62,6 +62,23 @@ export function createDrizzleAnalysesCache(
   db: AppDatabase = getDb(),
 ): AnalysesCachePort {
   return {
+    async readVersion(networkCode) {
+      const [job] = await db
+        .select({
+          fetchedAt: syncJobs.fetchedAt,
+          windowFrom: syncJobs.windowFrom,
+          status: syncJobs.status,
+        })
+        .from(syncJobs)
+        .where(eq(syncJobs.scope, udiSyncScope(networkCode)))
+        .limit(1);
+
+      if (!job || !job.windowFrom || job.status !== "ok") {
+        return null;
+      }
+      return { fetchedAt: job.fetchedAt, windowFrom: job.windowFrom };
+    },
+
     async read(networkCode) {
       const [job] = await db
         .select()

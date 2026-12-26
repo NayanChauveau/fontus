@@ -40,6 +40,7 @@ describe("createAnalysesPortAdapter", () => {
             windowFrom: "2025-09-02",
             source: "cache",
             stale: true,
+            fetchedAt: "2026-09-01T00:00:00.000Z",
             latestSample: sample,
             latestMeasurements: [
               { sampledAt: sample.sampledAt, measurement: sample.measurements[0]! },
@@ -59,6 +60,25 @@ describe("createAnalysesPortAdapter", () => {
     expect(dto.historyMeasurements).toEqual([]);
     expect(dto.parameterHistories).toEqual([]);
     expect(dto.stale).toBe(true);
+    expect(dto.fetchedAt).toBe("2026-09-01T00:00:00.000Z");
+  });
+
+  it("reads the cache version through the module", async () => {
+    const version = {
+      fetchedAt: "2026-09-01T00:00:00.000Z",
+      windowFrom: "2025-09-02",
+      stale: false,
+    };
+    const adapter = createAnalysesPortAdapter({
+      getNetworkAnalyses: {
+        async cacheVersion(networkCode: string) {
+          return networkCode === "033001214" ? version : null;
+        },
+      },
+    } as never);
+
+    expect(await adapter.cacheVersion("033001214")).toEqual(version);
+    expect(await adapter.cacheVersion("013000577")).toBeNull();
   });
 
   it("returns a null sample when the module has none", async () => {
