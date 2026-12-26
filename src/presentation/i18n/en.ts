@@ -457,6 +457,10 @@ export const en = {
       shareImageTitle: "Tap water in {{name}}",
       shareImageSubtitle: "Official sanitary-check analyses",
       shareImageNetwork: "Distribution network {{code}}",
+      sharePreviewTitle: "Latest analyses",
+      sharePreviewFamilies: ["PFAS", "Nitrates", "Pesticides", "Lead"],
+      sharePreviewNorms: "Compared with",
+      sharePreviewNormsList: "FR · EU · Switzerland · US · WHO",
       shareImageAlt: "Fontus — the city’s tap water and official analyses",
       description:
         "Distribution networks (UDI) and official tap-water analyses in {{name}} ({{department}}, {{insee}}).",
