@@ -300,6 +300,31 @@ export const fr = {
       pitchLabel: "Le pitch en 2 phrases",
       pitch:
         "Fontus affiche la qualité de l’eau du robinet à partir d’une simple adresse, d’après les analyses officielles du contrôle sanitaire. Gratuit et sans publicité, il compare chaque mesure aux normes française, européenne, suisse, américaine et de l’OMS, sans remplacer la conclusion de l’ARS.",
+      methodLabel: "Méthode en 5 lignes",
+      method1:
+        "Source : les résultats du contrôle sanitaire des ARS (base SISE-Eaux), lus via l’API Hub’Eau, avec les extraits data.gouv en secours.",
+      method2:
+        "L’adresse donne la commune (Base Adresse Nationale), puis le réseau de distribution (UDI) ; s’il y en a plusieurs, vous choisissez le vôtre.",
+      method3:
+        "La conclusion ARS du dernier prélèvement s’affiche en premier, telle quelle, sans recalcul.",
+      method4:
+        "Chaque mesure est comparée aux limites de la France, de l’Union européenne, de la Suisse, des États-Unis et aux valeurs guides de l’OMS ; une ligne passe en rouge si l’une d’elles est dépassée, et la pastille dit laquelle.",
+      method5:
+        "Limites : les données sont publiées avec un délai, chaque paramètre garde sa propre date de mesure, et le réseau peut être ambigu à une adresse.",
+      filesLabel: "Fichiers à télécharger",
+      filesNote:
+        "Utilisables librement pour illustrer un article sur Fontus. Captures prises sur fontus.fr en décembre 2026 (réseau de Rennes).",
+      files: {
+        release: "Communiqué de presse (PDF)",
+        logoSvg: "Logo (SVG)",
+        logoPng: "Logo (PNG, 1024 px)",
+        shotHomeLight: "Capture : l’accueil (clair)",
+        shotCityLight: "Capture : une fiche réseau à Rennes (clair)",
+        shotCityDark: "Capture : une fiche réseau à Rennes (sombre)",
+        shotNitratesLight: "Capture : la ligne nitrates dépliée, cinq normes (clair)",
+        shotNitratesDark: "Capture : la ligne nitrates dépliée, cinq normes (sombre)",
+        shotMobileLight: "Capture : la fiche de Rennes sur mobile (clair)",
+      },
     },
     limitCurrent: "Limite légale française en vigueur : {{value}}.",
     limitSource: "Source : {{citation}}.",
