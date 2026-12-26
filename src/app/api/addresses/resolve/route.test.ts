@@ -3,12 +3,14 @@ import { ApplicationError } from "@/application/errors/ApplicationError";
 
 const execute = vi.fn();
 const reportError = vi.fn();
+const reportWarning = vi.fn();
 const consumeRateLimit = vi.fn(async () => true);
 
 vi.mock("@/composition/bootstrap", () => ({
   ensureApplication: () => ({
     resolveAddressUseCase: { execute },
     reportError,
+    reportWarning,
     consumeRateLimit,
   }),
 }));
@@ -56,6 +58,31 @@ describe("POST /api/addresses/resolve", () => {
       }),
     );
     expect(response.status).toBe(503);
+  });
+
+  it("checks the rate limit before reading the body", async () => {
+    consumeRateLimit.mockResolvedValueOnce(false);
+    const { POST } = await import("./route");
+    const request = new Request("http://localhost/api/addresses/resolve", {
+      method: "POST",
+      body: JSON.stringify({ id: "1", label: "Bordeaux" }),
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(429);
+    expect(request.bodyUsed).toBe(false);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("refuses a body over 16 KiB", async () => {
+    const { POST } = await import("./route");
+    const response = await POST(
+      new Request("http://localhost/api/addresses/resolve", {
+        method: "POST",
+        body: JSON.stringify({ id: "1", label: "x".repeat(20 * 1024) }),
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it("returns 500 for unexpected errors", async () => {

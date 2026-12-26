@@ -23,6 +23,11 @@ export function createApplicationServices(ports: ApplicationPorts) {
     reportError(event: Omit<ObservabilityEvent, "level">) {
       ports.observability.report({ ...event, level: "error" });
     },
+    /** Logged, never sent to Sentry: expected events (a visitor over a rate limit, an error a
+     * browser reports about itself) that must not flood the error tracker. */
+    reportWarning(event: Omit<ObservabilityEvent, "level">) {
+      ports.observability.report({ ...event, level: "warn" });
+    },
   };
 }
 

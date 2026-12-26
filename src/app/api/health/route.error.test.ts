@@ -8,7 +8,6 @@ vi.mock("@/composition/bootstrap", () => ({
           status: "error",
           postgres: false,
           schema: false,
-          detail: "Postgres refused the connection. Is the postgres service up?",
           checkedAt: "t",
         };
       },
