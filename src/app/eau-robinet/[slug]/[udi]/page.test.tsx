@@ -13,6 +13,10 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+vi.mock("@/composition/readCachedNetworks", () => ({
+  readCachedNetworks: async () => null,
+}));
+
 vi.mock("@/components/AddressSearch", () => ({
   AddressSearch: () => <div>address-search</div>,
 }));
@@ -60,6 +64,7 @@ describe("city UDI page", () => {
       title: "Qualité de l’eau du robinet à Toulouse",
       alternates: { canonical: "/eau-robinet/toulouse" },
       openGraph: { url: "/eau-robinet/toulouse" },
+      twitter: { card: "summary_large_image" },
     });
   });
 

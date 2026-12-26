@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AddressSearch } from "@/components/AddressSearch";
 import { HomeGuide } from "@/components/HomeGuide";
+import type { ListDistributionNetworksResultDto } from "@/application/dtos/DistributionNetworkDto";
 import type { Messages } from "@/presentation/i18n/messages";
 
 export function SearchResults({
@@ -8,11 +9,13 @@ export function SearchResults({
   description,
   messages,
   communeName,
+  initialNetworks,
 }: {
   title: string;
   description: string;
   messages: Messages;
   communeName?: string;
+  initialNetworks?: ListDistributionNetworksResultDto | null;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center bg-zinc-50 px-4 py-6 font-sans md:px-6 md:py-16 dark:bg-zinc-950">
@@ -29,7 +32,10 @@ export function SearchResults({
           </p>
         </div>
         <Suspense>
-          <AddressSearch initialCommuneName={communeName} />
+          <AddressSearch
+            initialCommuneName={communeName}
+            initialNetworks={initialNetworks}
+          />
         </Suspense>
         <HomeGuide messages={messages} />
       </main>

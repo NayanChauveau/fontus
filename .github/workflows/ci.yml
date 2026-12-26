@@ -57,9 +57,27 @@ jobs:
   performance:
     # Lighthouse budget (tests/performance/budget.ts) of the key pages on the production build, in
     # mobile emulation: a page under budget fails the job; the medians go to the job summary.
+    # A disposable Postgres holds the network cache, filled for Paris from the e2e fixture
+    # (scripts/seed-performance-cache.mjs): the city page is measured as production serves it,
+    # with its network list rendered by the server. The browser tests above stay without one.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     name: performance
+    services:
+      postgres:
+        # Same image as production (docker-compose.prod.yml), kept in step by Renovate.
+        image: postgres:18.7-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6

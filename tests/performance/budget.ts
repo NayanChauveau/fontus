@@ -37,28 +37,10 @@ export interface BudgetPage {
 }
 
 /** Key pages measured on every CI run; keep the list short (each page costs about 20 s). */
-// Ruling P10a (infra-traefik/.superpowers/sdd/2026-11-19-phase4-starter/progress.md): the city page
-// misses the budget today. Its network list is fetched by the browser (/api/networks) after
-// hydration: the list becomes the LCP element and pushes the guide below it down (one layout shift
-// of 0.217). Measured on 2026-11-19 (median of 3, local): performance 85-86, LCP 2.61-2.86 s, CLS
-// 0.217. The exceptions below are non-regression ceilings until the owner rules on the fix
-// (server-render the list, or reserve its space); remove them once fixed.
-const cityPageRuling =
-  "Liste des réseaux chargée par le navigateur après hydratation : LCP tardif et décalage du guide " +
-  "(CLS 0,217). Plafond de non-régression, règle P10a, à retirer une fois corrigé.";
-
-export const pages: BudgetPage[] = [
-  { path: "/" },
-  {
-    path: "/eau-robinet/paris",
-    exceptions: {
-      performance: { limit: 0.8, reason: cityPageRuling },
-      lcpMs: { limit: 3000, reason: cityPageRuling },
-      cls: { limit: 0.25, reason: cityPageRuling },
-    },
-  },
-  { path: "/faq" },
-];
+// The city page renders its network list on the server from the Postgres cache, which the
+// performance job fills for Paris (scripts/seed-performance-cache.mjs): no late list, no shift of
+// the guide (ruling P10a, closed on 2026-12-26: performance 100, LCP 0.60 s, CLS 0, median of 3).
+export const pages: BudgetPage[] = [{ path: "/" }, { path: "/eau-robinet/paris" }, { path: "/faq" }];
 
 /** The part of a Lighthouse result (LHR) that the budget reads. */
 export interface LighthouseResult {
