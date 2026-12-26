@@ -7,6 +7,7 @@ import {
   udis,
 } from "@/shared/infrastructure/db/schema";
 import type { RawUdiLink } from "../../domain/DistributionNetwork";
+import { splitNeighborhoods } from "../../domain/groupUdiLinks";
 import type { NetworkCachePort } from "../../application/ports/NetworkCachePort";
 
 export function communeSyncScope(citycode: string, year: number): string {
@@ -68,70 +69,100 @@ export function createDrizzleNetworkCache(
     },
 
     async write(input) {
-      await db
-        .insert(communes)
-        .values({
-          insee: input.citycode,
-          name: input.city || input.citycode,
-        })
-        .onConflictDoUpdate({
-          target: communes.insee,
-          set: { name: input.city || input.citycode },
-        });
-
-      if (input.links.length > 0) {
-        await db
-          .insert(udis)
-          .values(
-            uniqueByCode(input.links).map((link) => ({
-              code: link.networkCode,
-              name: link.networkName,
-            })),
-          )
+      // One transaction: a failure leaves the previous cache of this commune as it was.
+      await db.transaction(async (tx) => {
+        await tx
+          .insert(communes)
+          .values({
+            insee: input.citycode,
+            name: input.city || input.citycode,
+          })
           .onConflictDoUpdate({
-            target: udis.code,
-            set: { name: sql`excluded.name` },
+            target: communes.insee,
+            set: { name: input.city || input.citycode },
           });
-      }
 
-      await db
-        .delete(udiCommuneYears)
-        .where(
-          and(
-            eq(udiCommuneYears.communeInsee, input.citycode),
-            eq(udiCommuneYears.year, input.year),
-          ),
-        );
+        if (input.links.length > 0) {
+          await tx
+            .insert(udis)
+            .values(
+              uniqueByCode(input.links).map((link) => ({
+                code: link.networkCode,
+                name: link.networkName,
+              })),
+            )
+            .onConflictDoUpdate({
+              target: udis.code,
+              set: { name: sql`excluded.name` },
+            });
+        }
 
-      if (input.links.length > 0) {
-        await db.insert(udiCommuneYears).values(
-          input.links.map((link) => ({
-            communeInsee: input.citycode,
-            udiCode: link.networkCode,
-            year: input.year,
-            neighborhood: link.neighborhood,
-            supplyStartedOn: link.supplyStartedOn,
-          })),
-        );
-      }
+        await tx
+          .delete(udiCommuneYears)
+          .where(
+            and(
+              eq(udiCommuneYears.communeInsee, input.citycode),
+              eq(udiCommuneYears.year, input.year),
+            ),
+          );
 
-      await db
-        .insert(syncJobs)
-        .values({
-          scope: communeSyncScope(input.citycode, input.year),
-          fetchedAt: input.fetchedAt,
-          windowFrom: null,
-          status: input.links.length > 0 ? "ok" : "empty",
-        })
-        .onConflictDoUpdate({
-          target: syncJobs.scope,
-          set: {
+        if (input.links.length > 0) {
+          await tx.insert(udiCommuneYears).values(
+            mergeByNetwork(input.links).map((link) => ({
+              communeInsee: input.citycode,
+              udiCode: link.networkCode,
+              year: input.year,
+              neighborhood: link.neighborhood,
+              supplyStartedOn: link.supplyStartedOn,
+            })),
+          );
+        }
+
+        await tx
+          .insert(syncJobs)
+          .values({
+            scope: communeSyncScope(input.citycode, input.year),
             fetchedAt: input.fetchedAt,
+            windowFrom: null,
             status: input.links.length > 0 ? "ok" : "empty",
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: syncJobs.scope,
+            set: {
+              fetchedAt: input.fetchedAt,
+              status: input.links.length > 0 ? "ok" : "empty",
+            },
+          });
+      });
     },
   };
+}
+
+/**
+ * Hub'Eau lists a network once per neighborhood it serves in the commune, but the cache keeps one
+ * row per (commune, network, year): neighborhoods are merged (same "a, b" form, read back by
+ * splitNeighborhoods) and the earliest supply start is kept.
+ */
+function mergeByNetwork(links: RawUdiLink[]): RawUdiLink[] {
+  const merged = new Map<string, RawUdiLink>();
+  for (const link of links) {
+    const existing = merged.get(link.networkCode);
+    if (!existing) {
+      merged.set(link.networkCode, { ...link });
+      continue;
+    }
+    const neighborhoods = splitNeighborhoods(existing.neighborhood);
+    for (const neighborhood of splitNeighborhoods(link.neighborhood)) {
+      if (!neighborhoods.includes(neighborhood)) {
+        neighborhoods.push(neighborhood);
+      }
+    }
+    existing.neighborhood = neighborhoods.length > 0 ? neighborhoods.join(", ") : null;
+    if (link.supplyStartedOn && (!existing.supplyStartedOn || link.supplyStartedOn < existing.supplyStartedOn)) {
+      existing.supplyStartedOn = link.supplyStartedOn;
+    }
+  }
+  return [...merged.values()];
 }
 
 function uniqueByCode(links: RawUdiLink[]): RawUdiLink[] {
