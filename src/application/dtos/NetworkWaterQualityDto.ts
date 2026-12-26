@@ -92,9 +92,20 @@ export type NetworkWaterQualityDto = {
   windowFrom: string;
   source: "cache" | "remote" | "import";
   stale?: boolean;
+  /** When the snapshot was written to the Postgres cache; null if it was not. Server only. */
+  fetchedAt?: string | null;
+  /** True when a dictionary or comparison step failed and the answer fell back. Server only. */
+  degraded?: boolean;
   latestSample: AnalysisSampleDto | null;
   latestMeasurements: MeasurementDto[];
   historyMeasurements?: MeasurementDto[];
   parameterHistories?: ParameterHistoryDto[];
   comparisonFailed?: boolean;
+};
+
+/** Identifies the cached snapshot an answer would be built from. */
+export type NetworkQualityCacheVersionDto = {
+  fetchedAt: string;
+  windowFrom: string;
+  stale: boolean;
 };

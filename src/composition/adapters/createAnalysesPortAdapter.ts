@@ -26,6 +26,7 @@ export function createAnalysesPortAdapter(
           windowFrom: result.windowFrom,
           source: result.source,
           stale: result.stale,
+          fetchedAt: result.fetchedAt,
           latestSample: result.latestSample
             ? toSampleDto(result.latestSample)
             : null,
@@ -40,6 +41,10 @@ export function createAnalysesPortAdapter(
         }
         throw new ApplicationError("ANALYSES_UNAVAILABLE", error);
       }
+    },
+
+    cacheVersion(networkCode) {
+      return module.getNetworkAnalyses.cacheVersion(networkCode);
     },
 
     summarizeHistories(measurements) {

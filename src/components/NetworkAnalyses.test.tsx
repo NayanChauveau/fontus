@@ -16,6 +16,23 @@ describe("NetworkAnalyses", () => {
     document.documentElement.lang = "fr";
   });
 
+  it("offers to copy the network's link from its header", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+    render(
+      <NetworkAnalyses
+        networkCode="035004230"
+        shareUrl="https://fontus.fr/eau-robinet/rennes/035004230"
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Copier le lien" })).toBeTruthy();
+  });
+
+  it("shows no copy button without a link to share", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+    render(<NetworkAnalyses networkCode="035004230" />);
+    expect(screen.queryByRole("button", { name: "Copier le lien" })).toBeNull();
+  });
+
   it("shows loading for an empty network code", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -577,6 +594,12 @@ describe("NetworkAnalyses", () => {
     expect(screen.getByText("Toutes les analyses")).toBeTruthy();
     expect(screen.getByText("Sources")).toBeTruthy();
     expect(screen.getAllByText("pas d’analyse récente").length).toBeGreaterThan(0);
+    // Only the empty hardness row explains why it is often missing, and where to look instead.
+    const hardnessNotes = screen.getAllByText(/La dureté de l’eau \(calcaire\) n’est pas mesurée/);
+    expect(hardnessNotes).toHaveLength(1);
+    expect(hardnessNotes[0]?.closest("details")?.textContent).toContain("Calcaire");
+    expect(hardnessNotes[0]?.textContent).toMatch(/distributeur/);
+    expect(hardnessNotes[0]?.textContent).toMatch(/facture/);
     empty.unmount();
 
     vi.stubGlobal(

@@ -252,7 +252,14 @@ function FamilyRow({
       </summary>
       <div className="space-y-3 border-t border-dashed border-zinc-200 px-4 pt-2 pb-4 dark:border-zinc-800">
         {family.measurements.length === 0 ? (
-          <p className="text-sm text-zinc-500">{messages.analyses.cardEmpty}</p>
+          <>
+            <p className="text-sm text-zinc-500">{messages.analyses.cardEmpty}</p>
+            {family.id === "hardness" && (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                {messages.analyses.hardnessEmptyNote}
+              </p>
+            )}
+          </>
         ) : comparisonFailed ? (
           <ul className="space-y-1 text-sm text-zinc-700 dark:text-zinc-300">
             {family.measurements.map((measurement) => (

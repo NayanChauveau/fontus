@@ -101,6 +101,11 @@ export const en = {
     nonConformeCode: "non-compliant",
     allAnalysesTitle: "All analyses",
     cardEmpty: "No recent analysis",
+    hardnessEmptyNote:
+      "Water hardness (scale) is not measured at every sanitary check: France sets no legal limit for it, and it is not part of every sampling campaign. Your water supplier can tell you your network’s hardness; it also often appears in the annual water-quality note sent with the water bill.",
+    copyLink: "Copy link",
+    linkCopied: "Link copied",
+    copyLinkFallback: "Copy this link:",
     notAnalysed: "not analysed",
     noRecentAnalysis: "no recent analysis",
     udi: "UDI",
@@ -291,6 +296,31 @@ export const en = {
       pitchLabel: "The pitch in 2 sentences",
       pitch:
         "Fontus shows tap water quality from a simple address, based on official sanitary-control analyses. Free and ad-free, it compares each measurement with French, European, Swiss, US and WHO standards, without replacing the ARS conclusion.",
+      methodLabel: "Method in 5 lines",
+      method1:
+        "Source: the results of the ARS sanitary control (SISE-Eaux database), read through the Hub’Eau API, with data.gouv extracts as a fallback.",
+      method2:
+        "The address gives the municipality (Base Adresse Nationale), then the distribution network (UDI); if there are several, you pick yours.",
+      method3:
+        "The ARS conclusion for the latest sample is shown first, as is, never recalculated.",
+      method4:
+        "Each measurement is compared with the limits of France, the European Union, Switzerland and the United States, and with WHO guideline values; a row turns red if one of them is exceeded, and the badge says which.",
+      method5:
+        "Limits: the data is published with a delay, each parameter keeps its own measurement date, and the network can be ambiguous at a given address.",
+      filesLabel: "Files to download",
+      filesNote:
+        "Free to use to illustrate an article about Fontus. Screenshots taken on fontus.fr in December 2026 (Rennes network).",
+      files: {
+        release: "Press release (PDF, in French)",
+        logoSvg: "Logo (SVG)",
+        logoPng: "Logo (PNG, 1024 px)",
+        shotHomeLight: "Screenshot: the home page (light)",
+        shotCityLight: "Screenshot: a network page in Rennes (light)",
+        shotCityDark: "Screenshot: a network page in Rennes (dark)",
+        shotNitratesLight: "Screenshot: the nitrates row expanded, five standards (light)",
+        shotNitratesDark: "Screenshot: the nitrates row expanded, five standards (dark)",
+        shotMobileLight: "Screenshot: the Rennes page on mobile (light)",
+      },
     },
     limitCurrent: "French legal limit in force: {{value}}.",
     limitSource: "Source: {{citation}}.",
@@ -424,6 +454,10 @@ export const en = {
       hubIntro:
         "These pages cover the 50 most populated municipalities in metropolitan France. Each city opens the same search tool, with the municipality already filled in.",
       title: "Tap water quality in {{name}}",
+      shareImageTitle: "Tap water in {{name}}",
+      shareImageSubtitle: "Official sanitary-check analyses",
+      shareImageNetwork: "Distribution network {{code}}",
+      shareImageAlt: "Fontus — the city’s tap water and official analyses",
       description:
         "Distribution networks (UDI) and official tap-water analyses in {{name}} ({{department}}, {{insee}}).",
     },
