@@ -16,7 +16,7 @@ export async function enforceRateLimit(
   bucket: keyof typeof WINDOWS,
 ) {
   const allowed = await ensureApplication().consumeRateLimit({
-    key: `${bucket}:${clientIpFrom(request)}`,
+    key: `${bucket}:${rateLimitSubject(clientIpFrom(request))}`,
     ...WINDOWS[bucket],
   });
   if (!allowed) {
@@ -39,4 +39,38 @@ export function clientIpFrom(request: Request): string {
   }
   const forwarded = request.headers.get("x-forwarded-for")?.split(",");
   return forwarded?.at(-1)?.trim() || "unknown";
+}
+
+/**
+ * Who a rate limit counts. An IPv4 address as is. An IPv6 address by its /64: an access provider
+ * hands each subscriber a whole /64 (often a /56), so counting single addresses would let one
+ * visitor draw a fresh address per request. IPv4-mapped IPv6 (::ffff:a.b.c.d) is the IPv4 address.
+ */
+export function rateLimitSubject(ip: string): string {
+  const address = ip.split("%")[0].toLowerCase();
+  if (!address.includes(":")) {
+    return address;
+  }
+  const mapped = address.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mapped) {
+    return mapped[1];
+  }
+  const halves = address.split("::");
+  if (halves.length > 2) {
+    return address;
+  }
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - head.length - tail.length;
+  if ((halves.length === 2 && missing < 1) || (halves.length === 1 && missing !== 0)) {
+    return address;
+  }
+  const groups = [...head, ...Array<string>(missing).fill("0"), ...tail];
+  if (!groups.every((group) => /^[0-9a-f]{1,4}$/.test(group))) {
+    return address;
+  }
+  return `${groups
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ""))
+    .join(":")}::/64`;
 }

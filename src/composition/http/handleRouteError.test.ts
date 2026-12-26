@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ApplicationError } from "@/application/errors/ApplicationError";
 
 const reportError = vi.fn();
+const reportWarning = vi.fn();
 
 vi.mock("@/composition/bootstrap", () => ({
-  ensureApplication: () => ({ reportError }),
+  ensureApplication: () => ({ reportError, reportWarning }),
 }));
 
 describe("handleRouteError", () => {
@@ -28,12 +29,19 @@ describe("handleRouteError", () => {
   });
 
   it("maps rate limits and unexpected application errors", async () => {
+    reportError.mockReset();
+    reportWarning.mockReset();
     const { handleRouteError } = await import("./handleRouteError");
     const limited = handleRouteError(new ApplicationError("RATE_LIMITED"), {
       scope: "analyses",
       event: "quality_rate_limited",
     });
     expect(limited.status).toBe(429);
+    // A visitor over the limit is expected traffic: a warning in the logs, nothing in Sentry.
+    expect(reportWarning).toHaveBeenCalledWith(
+      expect.objectContaining({ event: "quality_rate_limited", code: "RATE_LIMITED" }),
+    );
+    expect(reportError).not.toHaveBeenCalled();
     const unexpectedApp = handleRouteError(new ApplicationError("UNEXPECTED"), {
       scope: "analyses",
       event: "quality_unexpected",

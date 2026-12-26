@@ -1,6 +1,7 @@
 import { ensureApplication } from "@/composition/bootstrap";
 import { enforceRateLimit } from "@/composition/http/enforceRateLimit";
 import { handleRouteError } from "@/composition/http/handleRouteError";
+import { payloadTooLarge, readCappedJson } from "@/composition/http/readJsonBody";
 
 export const dynamic = "force-dynamic";
 
@@ -14,13 +15,14 @@ export async function POST(request: Request) {
     return handleRouteError(error, { scope: "ui", event: "errors_rate_limited" });
   }
 
-  let body: unknown = null;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "INVALID_BODY" }, { status: 400 });
+  const read = await readCappedJson(request);
+  if (!read.ok) {
+    return read.reason === "too_large"
+      ? payloadTooLarge()
+      : Response.json({ error: "INVALID_BODY" }, { status: 400 });
   }
 
+  const body = read.value;
   const record = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const message =
     typeof record.message === "string" ? record.message.slice(0, 500) : "";
@@ -34,7 +36,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "INVALID_BODY" }, { status: 400 });
   }
 
-  ensureApplication().reportError({
+  // What a browser says about itself is unverified and can be repeated at will: a warning in the
+  // logs, never an error for Sentry.
+  ensureApplication().reportWarning({
     scope,
     event,
     cause: message,

@@ -24,7 +24,6 @@ export class HealthCheckUseCase {
         status: ping.ok ? "ok" : "error",
         postgres: ping.postgres,
         schema: ping.schema,
-        detail: ping.detail,
         checkedAt: ping.at.toISOString(),
       };
     } catch (error) {
@@ -38,8 +37,6 @@ export class HealthCheckUseCase {
         status: "error",
         postgres: false,
         schema: false,
-        detail:
-          error instanceof Error ? error.message : "Postgres did not answer.",
         checkedAt: new Date().toISOString(),
       };
     }

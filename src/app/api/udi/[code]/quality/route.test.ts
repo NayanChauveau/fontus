@@ -13,6 +13,7 @@ vi.mock("@/composition/bootstrap", () => ({
   ensureApplication: () => ({
     getNetworkWaterQualityUseCase: { execute, cacheVersion },
     reportError,
+    reportWarning: vi.fn(),
     consumeRateLimit,
   }),
 }));

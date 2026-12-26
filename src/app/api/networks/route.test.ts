@@ -9,6 +9,7 @@ vi.mock("@/composition/bootstrap", () => ({
   ensureApplication: () => ({
     listDistributionNetworksUseCase: { execute },
     reportError,
+    reportWarning: vi.fn(),
     consumeRateLimit,
   }),
 }));

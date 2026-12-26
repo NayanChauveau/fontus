@@ -8,7 +8,6 @@ vi.mock("@/composition/bootstrap", () => ({
           status: "ok",
           postgres: true,
           schema: true,
-          detail: null,
           checkedAt: "t",
         };
       },

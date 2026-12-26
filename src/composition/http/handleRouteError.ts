@@ -13,7 +13,10 @@ export function handleRouteError(
   },
 ): Response {
   if (isApplicationError(error)) {
-    ensureApplication().reportError({
+    const application = ensureApplication();
+    const report =
+      error.code === "RATE_LIMITED" ? application.reportWarning : application.reportError;
+    report({
       scope: input.scope,
       event: input.event,
       code: error.code,
