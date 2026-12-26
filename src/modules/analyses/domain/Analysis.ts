@@ -27,8 +27,15 @@ export const ANALYSIS_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const HUBEAU_ROW_HARD_CAP = 20_000;
 export const HUBEAU_ROW_SOFT_CAP = 10_000;
 
-export function isFreshAnalysisSync(fetchedAt: Date, now: Date): boolean {
-  return now.getTime() - fetchedAt.getTime() < ANALYSIS_CACHE_TTL_MS;
+/** A network whose crawl found no sample is crawled again after an hour, not a week. */
+export const EMPTY_ANALYSIS_CACHE_TTL_MS = 60 * 60 * 1000;
+
+export function isFreshAnalysisSync(
+  fetchedAt: Date,
+  now: Date,
+  ttlMs: number = ANALYSIS_CACHE_TTL_MS,
+): boolean {
+  return now.getTime() - fetchedAt.getTime() < ttlMs;
 }
 
 export function latestSample(samples: AnalysisSample[]): AnalysisSample | null {

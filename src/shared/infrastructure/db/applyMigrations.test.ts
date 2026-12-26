@@ -57,6 +57,7 @@ describe("listSqlMigrationFileNames", () => {
       "20260902140000_parameters.sql",
       "20260902160000_norms.sql",
       "20260902170000_hardening.sql",
+      "20261226120000_samples_per_network.sql",
     ]);
   });
 });
