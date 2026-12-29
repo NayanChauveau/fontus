@@ -58,7 +58,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!url) {
     console.error(
       "DATABASE_URL est requis : `pnpm test:performance` mesure la page ville rendue avec le cache " +
-        "Postgres (en local : `pnpm supabase:start`, puis DATABASE_URL de `.env.example`).",
+        "Postgres (en local : `pnpm db:start`, `pnpm db:migrate`, puis DATABASE_URL de `.env.example`).",
     );
     process.exit(1);
   }

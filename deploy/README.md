@@ -35,7 +35,7 @@ Sauvegardes : la copie hors site de la base (chaque nuit, restic chiffré vers B
 
 ## Migrations
 
-`supabase/migrations/*.sql` (idempotentes, `create table if not exists`) sont appliquées par le job `migrate` de chaque release, avant le nouveau conteneur web ; le web ne migre jamais au démarrage. Une colonne ne se supprime ou ne se renomme qu’au déploiement suivant celui qui cesse de l’utiliser (l’ancien code tourne quelques secondes sur le nouveau schéma). `/api/health` dit si le schéma est là.
+`migrations/*.sql` (idempotentes, `create table if not exists`) sont appliquées par le job `migrate` de chaque release, avant le nouveau conteneur web ; le web ne migre jamais au démarrage. Une colonne ne se supprime ou ne se renomme qu’au déploiement suivant celui qui cesse de l’utiliser (l’ancien code tourne quelques secondes sur le nouveau schéma). `/api/health` dit si le schéma est là.
 
 ## Historique : passage à Postgres 18 (novembre 2026)
 

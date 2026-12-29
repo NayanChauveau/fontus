@@ -43,7 +43,7 @@ WORKDIR /app
 FROM runtime AS ops
 COPY --from=migrate-dependencies /migrate/node_modules ./node_modules
 COPY scripts/run-migrations.mjs ./run-migrations.mjs
-COPY supabase/migrations ./migrations
+COPY migrations ./migrations
 USER app
 CMD ["node", "run-migrations.mjs"]
 

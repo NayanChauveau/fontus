@@ -1,20 +1,21 @@
 # Fontus
 
-Site de comparaison de la qualité de l’eau du robinet (`fontus.fr`). Scaffold Next.js + hexa + Supabase local. Le dépôt git s’appelle encore `eau-robinet`.
+Site de comparaison de la qualité de l’eau du robinet (`fontus.fr`). Scaffold Next.js + hexa + Postgres local (Docker Compose). Le dépôt git s’appelle encore `eau-robinet`.
 
 ## Prérequis
 
 - Node 22+
 - pnpm (`packageManager` dans `package.json`)
-- Docker (Supabase local ; ports décalés de +10 pour ne pas collisionner avec un autre projet : Postgres `54332`)
+- Docker (un seul conteneur Postgres 18, `docker-compose.yml`, sur `127.0.0.1:5437` : les ports 5433 à 5436 servent aux autres sites)
 
 ## Démarrer
 
 ```bash
 cp .env.example .env.local
-pnpm supabase:start
-# After pulling new SQL: apply `supabase/migrations/` (or `pnpm supabase db reset`)
+pnpm db:start     # Postgres local (docker compose up -d --wait postgres)
+pnpm db:migrate   # applique migrations/*.sql (idempotentes), à relancer après chaque nouvelle migration
 pnpm dev
+# pnpm db:stop pour arrêter la base ; les données restent dans le volume fontus_pgdata18
 ```
 
 App sur **http://localhost:3100** (pas 3000).
@@ -43,7 +44,7 @@ Quand Hub’Eau dépasse 20 000 lignes même sur 6 mois, on lit un extrait DIS l
 
 Architecture : [`docs/architecture.md`](docs/architecture.md).
 
-En production : voir [`deploy/README.md`](deploy/README.md) (Traefik + Compose, même recette que jojo_portfolio). Le conteneur `web` applique `supabase/migrations/` au démarrage. Data API Supabase éteinte (ou RLS deny-all). SSL Postgres sauf loopback / nom Docker (`postgres`) ; `DATABASE_SSL=0` dans Compose.
+En production : voir [`deploy/README.md`](deploy/README.md) (Traefik + Compose, même recette que jojo_portfolio). Le job `migrate` de chaque release (image ops) applique `migrations/` avant le nouveau conteneur `web`, qui ne migre jamais au démarrage. SSL Postgres sauf loopback / nom Docker (`postgres`) ; `DATABASE_SSL=0` dans Compose.
 
 Les erreurs passent par `ObservabilityPort` (stderr JSON en prod, Sentry si `SENTRY_DSN`). Les logs de conteneurs peuvent aller à Datadog si l’agent du VPS tourne.
 

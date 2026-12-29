@@ -8,13 +8,13 @@ import type { AnalysisSample } from "../../domain/Analysis";
 import { createDrizzleAnalysesCache } from "./createDrizzleAnalysesCache";
 
 /**
- * Against a real Postgres, with the SQL migrations of supabase/migrations. Skipped unless
- * TEST_DATABASE_URL names a server where a throwaway database may be created, e.g.
- * `docker run -d --rm -e POSTGRES_PASSWORD=postgres -p 55433:5432 postgres:18.7-alpine`, then
- * TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55433/postgres pnpm test.
+ * Against a real Postgres, with the SQL migrations of migrations/. Skipped unless
+ * TEST_DATABASE_URL names a server where a throwaway database may be created, e.g. the local
+ * Postgres of `pnpm db:start`:
+ * TEST_DATABASE_URL=postgresql://fontus:fontus_local_only@127.0.0.1:5437/fontus_dev pnpm test.
  */
 const adminUrl = process.env.TEST_DATABASE_URL;
-const MIGRATIONS_DIR = join(import.meta.dirname, "../../../../../supabase/migrations");
+const MIGRATIONS_DIR = join(import.meta.dirname, "../../../../../migrations");
 const PER_NETWORK_MIGRATION = "20261226120000_samples_per_network.sql";
 
 const A = "033000001";

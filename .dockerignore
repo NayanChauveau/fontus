@@ -5,8 +5,6 @@
 .pnpm-store
 coverage
 node_modules
-supabase/.temp
-supabase/.branches
 *.md
 .env
 .env.*
