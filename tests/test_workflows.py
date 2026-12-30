@@ -100,7 +100,7 @@ class WorkflowsTest(unittest.TestCase):
         # Measured with the network cache filled for Paris (scripts/seed-performance-cache.mjs) in a
         # disposable Postgres, so the city page renders its network list on the server.
         self.assertIn(
-            '"test:performance": "next build && MIGRATIONS_DIR=supabase/migrations node scripts/run-migrations.mjs'
+            '"test:performance": "next build && MIGRATIONS_DIR=migrations node scripts/run-migrations.mjs'
             ' && node scripts/seed-performance-cache.mjs && node scripts/e2e.mjs --project=performance"',
             scripts,
         )

@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
       "./deploy/**/*",
       "./docs/**/*",
       "./scripts/**/*",
-      "./supabase/**/*",
+      "./migrations/**/*",
       "./tests/**/*",
       "./*.{md,ts,mjs,yaml,yml,toml,tsbuildinfo}",
       "./{knip,renovate,tsconfig,site.config}.json",

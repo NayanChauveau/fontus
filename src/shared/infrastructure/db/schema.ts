@@ -49,7 +49,7 @@ export const syncJobs = pgTable("sync_jobs", {
 /**
  * One Hub’Eau sample can belong to several networks: each network holds its own copy, keyed by
  * (udi_code, code), so caching one network never touches another's
- * (supabase/migrations/20261226120000_samples_per_network.sql).
+ * (migrations/20261226120000_samples_per_network.sql).
  */
 export const samples = pgTable(
   "samples",

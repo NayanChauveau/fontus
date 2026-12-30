@@ -28,6 +28,6 @@ describe("scripts/seed-performance-cache.mjs", () => {
     const result = spawnSync(process.execPath, [script], { env, encoding: "utf8", timeout: 20_000 });
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(/DATABASE_URL est requis/);
-    expect(result.stderr).toMatch(/supabase:start/);
+    expect(result.stderr).toMatch(/pnpm db:start/);
   });
 });

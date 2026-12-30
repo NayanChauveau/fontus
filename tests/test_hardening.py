@@ -61,7 +61,9 @@ class ImageHardeningTest(unittest.TestCase):
     def test_ops_target_runs_the_migrations_and_nothing_else(self):
         ops = stage('ops')
         self.assertEqual(cmd('ops'), '["node", "run-migrations.mjs"]')
-        self.assertIn('supabase/migrations', ops)
+        # Same files at the same place as before (/app/migrations): the migrate job is unchanged.
+        self.assertIn('COPY migrations ./migrations', ops)
+        self.assertNotIn('supabase', ops)
         self.assertNotIn('server.js', ops)
         self.assertNotIn('.next', ops)
 

@@ -26,8 +26,8 @@ BACKUP_DIR="${BACKUP_DIR:-/srv/backups/eau-robinet}"
 ROLLBACK_COMPOSE_FILE="${ROLLBACK_COMPOSE_FILE:-$BACKUP_DIR/compose-postgres16.yml}"
 # Health endpoint: 503 unless the app can query the database.
 SITE_URL="${SITE_URL-https://fontus.fr/api/health}"
-MIGRATIONS_DIR="${MIGRATIONS_DIR:-$PROJECT_DIR/supabase/migrations}"
-MIGRATIONS_CMD="${MIGRATIONS_CMD:-bash scripts/apply-prod-migrations.sh $COMPOSE_FILE supabase/migrations}"
+MIGRATIONS_DIR="${MIGRATIONS_DIR:-$PROJECT_DIR/migrations}"
+MIGRATIONS_CMD="${MIGRATIONS_CMD:-bash scripts/apply-prod-migrations.sh $COMPOSE_FILE migrations}"
 REQUIRED_TABLES="${REQUIRED_TABLES:-udis sync_jobs samples parameters}"
 SNAPSHOT_DONE="${SNAPSHOT_DONE:-false}"
 # Test bench hooks only: FAULT_INJECT=drop_row deletes one row in the copy;

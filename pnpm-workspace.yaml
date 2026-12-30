@@ -1,6 +1,5 @@
 allowBuilds:
   esbuild: true
-  supabase: true
   unrs-resolver: true
 overrides:
   "vite@<8.2.6": 8.2.6

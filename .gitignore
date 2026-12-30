@@ -34,10 +34,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-# supabase local
-supabase/.branches
-supabase/.temp
-
 # vercel
 .vercel
 

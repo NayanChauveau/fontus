@@ -2,7 +2,7 @@
 set -euo pipefail
 
 compose_file="${1:-docker-compose.prod.yml}"
-migrations_dir="${2:-supabase/migrations}"
+migrations_dir="${2:-migrations}"
 
 for _ in $(seq 1 30); do
   if docker compose -f "${compose_file}" exec -T postgres \

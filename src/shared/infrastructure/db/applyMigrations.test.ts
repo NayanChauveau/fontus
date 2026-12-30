@@ -50,7 +50,7 @@ describe("listSqlMigrationFileNames", () => {
   it("matches the checked-in cache migrations", async () => {
     const { readdir } = await import("node:fs/promises");
     expect(
-      listSqlMigrationFileNames(await readdir("supabase/migrations")),
+      listSqlMigrationFileNames(await readdir("migrations")),
     ).toEqual([
       "20260902120000_network_cache.sql",
       "20260902130000_analyses_cache.sql",
@@ -79,7 +79,7 @@ describe("resolveMigrationsDirectory", () => {
       resolveMigrationsDirectory({
         cwd: "/app",
         access,
-        candidates: ["supabase/migrations", "migrations"],
+        candidates: ["db/migrations", "migrations"],
       }),
     ).resolves.toBe("/app/migrations");
   });
@@ -96,8 +96,8 @@ describe("resolveMigrationsDirectory", () => {
   });
 
   it("finds the repo migrations directory", async () => {
-    await expect(resolveMigrationsDirectory()).resolves.toMatch(
-      /supabase\/migrations$/,
+    await expect(resolveMigrationsDirectory()).resolves.toBe(
+      join(process.cwd(), "migrations"),
     );
   });
 });

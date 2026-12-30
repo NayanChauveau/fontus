@@ -25,7 +25,7 @@ export async function resolveMigrationsDirectory(
   const cwd = options.cwd ?? process.cwd();
   const accessPath =
     options.access ?? ((path: string) => access(path).then(() => undefined));
-  const candidates = options.candidates ?? ["supabase/migrations", "migrations"];
+  const candidates = options.candidates ?? ["migrations"];
 
   for (const relative of candidates) {
     const dir = join(cwd, relative);
